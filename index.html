@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghi âm máy tính thành văn bản</title>
+<style>
+  :root{
+    --bg:#f6f5f1; --card:#ffffff; --ink:#1f2328; --muted:#6b6f76; --line:#e4e2dc;
+    --accent:#1d6b5a; --accent-ink:#fff; --warn:#a4501b; --rec:#c0392b; --soft:#eef4f1;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:28px 20px 60px}
+  h1{font-size:26px;margin:0 0 4px;letter-spacing:-.2px}
+  .sub{color:var(--muted);margin:0 0 22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+  .row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+  label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted);font-weight:600}
+  select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);min-width:200px}
+  .chk{display:flex;align-items:center;gap:8px;font-size:15px;padding-bottom:9px;cursor:pointer}
+  .chk input{width:18px;height:18px;accent-color:var(--accent)}
+  button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 16px;border-radius:9px;cursor:pointer}
+  button:hover:not(:disabled){border-color:#c9c6bd}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  button.danger{background:var(--rec);border-color:var(--rec);color:#fff}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+  .spacer{flex:1}
+  .status{display:flex;flex-wrap:wrap;gap:18px;align-items:center;font-size:14px;color:var(--muted);margin-top:14px}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#bbb;margin-right:6px;vertical-align:middle}
+  .dot.on{background:var(--rec);animation:blink 1.2s infinite}
+  .dot.pause{background:#d39e00}
+  @keyframes blink{50%{opacity:.35}}
+  .meter{width:140px;height:8px;background:#ecebe6;border-radius:6px;overflow:hidden;display:inline-block;vertical-align:middle}
+  .meter>i{display:block;height:100%;width:0;background:var(--accent);transition:width .08s}
+  .progress{margin-top:12px;display:none}
+  .progress .bar{height:8px;background:#ecebe6;border-radius:6px;overflow:hidden}
+  .progress .bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+  .progress .txt{font-size:13px;color:var(--muted);margin-top:5px}
+  .msg{margin-top:12px;font-size:14px;padding:10px 12px;border-radius:9px;display:none}
+  .msg.err{display:block;background:#fbeee9;color:var(--warn)}
+  .msg.info{display:block;background:var(--soft);color:#24564a}
+  details.help{font-size:15px}
+  details.help summary{cursor:pointer;font-weight:600}
+  details.help ol{margin:10px 0 4px;padding-left:22px}
+  details.help li{margin-bottom:6px}
+  kbd{font:13px Consolas,monospace;background:#f1f0ec;border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+  .thead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+  .thead h2{font-size:18px;margin:0}
+  .count{color:var(--muted);font-size:14px}
+  #transcript{min-height:260px;max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 0;background:#fcfcfa}
+  .seg{display:flex;gap:12px;padding:7px 14px;border-bottom:1px dashed #eceae4}
+  .seg:last-child{border-bottom:0}
+  .seg .t{flex:0 0 auto;font:13px Consolas,monospace;color:var(--muted);padding-top:3px;min-width:58px}
+  .seg .x{flex:1;outline:none;white-space:pre-wrap;font-size:17px}
+  .seg .x:focus{background:#fffbea;border-radius:4px}
+  .seg.pending .x{color:var(--muted);font-style:italic}
+  .empty{color:var(--muted);text-align:center;padding:70px 20px;font-size:15px}
+  .note{font-size:13px;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Ghi âm máy tính → văn bản</h1>
+  <p class="sub">Thu mọi âm thanh máy tính phát ra (YouTube, Zoom, Meet, video bài giảng…) rồi chuyển thành chữ ngay trên máy bạn. Âm thanh không bị gửi lên mạng. <span style="opacity:.6">Phiên bản 2 (09/12/2026)</span></p>
+
+  <div class="card">
+    <div class="row">
+      <label class="f">Mô hình nhận dạng
+        <select id="model"></select>
+      </label>
+      <label class="f">Ngôn ngữ lời nói
+        <select id="lang">
+          <option value="vietnamese">Tiếng Việt</option>
+          <option value="english">Tiếng Anh</option>
+        </select>
+      </label>
+      <label class="chk"><input type="checkbox" id="mic"> Thu thêm micro (giọng của bạn)</label>
+    </div>
+
+    <div class="controls">
+      <button class="primary" id="btnStart">● Bắt đầu ghi</button>
+      <button id="btnPause" disabled>❚❚ Tạm dừng</button>
+      <button class="danger" id="btnStop" disabled>■ Dừng</button>
+      <span class="spacer"></span>
+      <button id="btnFile" type="button">Chuyển từ file âm thanh/video…</button><input type="file" id="fileInput" accept="audio/*,video/*" hidden>
+    </div>
+
+    <div class="status">
+      <span><span class="dot" id="dot"></span><span id="state">Chưa ghi</span></span>
+      <span id="timer">00:00</span>
+      <span>Âm lượng <span class="meter"><i id="level"></i></span></span>
+      <span id="queue"></span>
+    </div>
+
+    <div class="progress" id="progress">
+      <div class="bar"><i id="progBar"></i></div>
+      <div class="txt" id="progTxt"></div>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="card">
+    <details class="help">
+      <summary>Cách thu được âm thanh của máy tính (đọc lần đầu)</summary>
+      <ol>
+        <li>Bấm <b>Bắt đầu ghi</b>. Trình duyệt sẽ hiện hộp chọn nội dung chia sẻ.</li>
+        <li><b>Muốn thu mọi nguồn âm thanh:</b> chọn thẻ <b>Toàn bộ màn hình</b> (Entire screen), bấm vào màn hình, rồi <b>bật ô “Chia sẻ cả âm thanh hệ thống”</b> (Also share system audio) ở góc dưới.</li>
+        <li><b>Chỉ thu một thẻ trình duyệt</b> (ví dụ một video YouTube): chọn thẻ <b>Thẻ Chrome</b> (Chrome tab), chọn thẻ đó và bật <b>“Chia sẻ cả âm thanh thẻ”</b>.</li>
+        <li>Bấm <b>Chia sẻ</b>. Trang chỉ dùng phần âm thanh, không lưu hình.</li>
+        <li>Lần đầu dùng, trang tải mô hình nhận dạng về máy (vài chục đến vài trăm MB, tùy mô hình). Những lần sau sẽ nhanh hơn.</li>
+      </ol>
+      <p class="note">Chọn đúng ngôn ngữ chính của lời nói để chữ chính xác hơn. Dùng trên Cốc Cốc, Chrome hoặc Edge chạy Windows. Trên macOS, trình duyệt chỉ cho thu âm thanh của một thẻ trình duyệt, không thu được toàn bộ hệ thống. Chữ thường hiện sau khi người nói ngừng một nhịp, tức chậm vài giây so với lời nói.</p>
+    </details>
+  </div>
+
+  <div class="card">
+    <div class="thead">
+      <h2>Văn bản</h2>
+      <span class="count" id="count"></span>
+      <span class="spacer"></span>
+      <label class="chk" style="padding:0;font-size:14px"><input type="checkbox" id="withTime" checked> Kèm mốc thời gian</label>
+      <button id="btnCopy">Sao chép</button>
+      <button id="btnTxt">Tải .txt</button>
+      <button id="btnAudio" disabled>Tải file ghi âm</button>
+      <button id="btnClear">Xóa</button>
+    </div>
+    <div id="transcript"><div class="empty" id="empty">Văn bản sẽ hiện ở đây khi bắt đầu ghi. Bấm vào một dòng để sửa chữ.</div></div>
+    <p class="note">Văn bản được tự lưu trên trình duyệt này, nên đóng trang rồi mở lại vẫn còn. Chỉ bấm “Xóa” khi đã lưu ra file.</p>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+const APP_VERSION = '2 (09/12/2026)';
+const APP_BUILD = 2;
+const ONLINE_URL = 'https://teacherdat.github.io/ghi-am-van-ban/';
+// Bản mở từ file trên máy: hỏi trang online xem có bản mới hơn không.
+if (location.protocol === 'file:') {
+  fetch(ONLINE_URL + 'version.json', { cache: 'no-store' }).then(r => r.json()).then(v => {
+    if (!v || !(v.build > APP_BUILD)) return;
+    const b = document.createElement('div');
+    b.className = 'msg'; b.style.display = 'block'; b.style.marginBottom = '16px';
+    b.innerHTML = 'Đã có bản mới (' + String(v.version).replace(/[<>&]/g, '') + '). <a href="' + ONLINE_URL + '" target="_blank" rel="noopener">Mở bản mới trên mạng</a>';
+    document.querySelector('.wrap').insertBefore(b, document.querySelector('.card'));
+  }).catch(() => {});
+}
+const MODELS = {
+  pho_base:  { id: 'huuquyet/PhoWhisper-base',  label: 'PhoWhisper Base: chuyên tiếng Việt, nhanh (~80 MB)', vi: true },
+  pho_small: { id: 'huuquyet/PhoWhisper-small', label: 'PhoWhisper Small: chuyên tiếng Việt, chính xác nhất cho giọng Việt (~250 MB)', vi: true },
+  tiny:  { id: 'onnx-community/whisper-tiny',  label: 'Tiny: nhanh nhất, kém chính xác (~40 MB)' },
+  base:  { id: 'onnx-community/whisper-base',  label: 'Base: cân bằng, hợp máy yếu (~80 MB)' },
+  small: { id: 'onnx-community/whisper-small', label: 'Small: chính xác hơn, cần máy khá (~250–400 MB)' },
+  turbo: { id: 'onnx-community/whisper-large-v3-turbo', label: 'Large Turbo: chính xác nhất, cần card đồ họa (~1,6 GB)', gpu: true },
+};
+const TARGET_SR = 16000;
+const SILENCE_RMS = 0.006;     // dưới mức này coi là im lặng
+const MIN_SEG_S = 3;           // đoạn tối thiểu trước khi cắt ở chỗ ngắt nghỉ
+const MAX_SEG_S = 18;          // đoạn dài nhất (Whisper xử lý tốt ≤ 30 s)
+const PAUSE_S = 0.6;           // khoảng lặng đủ để cắt đoạn
+const PREROLL_S = 0.3;
+const STORE_KEY = 'ghiam_vanban_v1';
+
+const $ = (id) => document.getElementById(id);
+const ui = {
+  model: $('model'), lang: $('lang'), mic: $('mic'),
+  start: $('btnStart'), pause: $('btnPause'), stop: $('btnStop'), file: $('fileInput'), fileBtn: $('btnFile'),
+  dot: $('dot'), state: $('state'), timer: $('timer'), level: $('level'), queue: $('queue'),
+  progress: $('progress'), progBar: $('progBar'), progTxt: $('progTxt'), msg: $('msg'),
+  transcript: $('transcript'), empty: $('empty'), count: $('count'), withTime: $('withTime'),
+  copy: $('btnCopy'), txt: $('btnTxt'), audio: $('btnAudio'), clear: $('btnClear'),
+};
+
+/* ---------------- Mô hình (chạy trong Web Worker để không làm đứng trang) ---------------- */
+const WORKER_SRC = `
+let T = null, asr = null, loadedKey = null;
+const send = (m) => postMessage(m);
+async function hasGPU() {
+  try { if (!self.navigator.gpu) return null; const a = await navigator.gpu.requestAdapter(); return a || null; } catch (e) { return null; }
+}
+self.onmessage = async (ev) => {
+  const m = ev.data;
+  if (m.type === 'probe') { const a = await hasGPU(); send({ type: 'probe', gpu: !!a }); return; }
+  if (m.type === 'load') {
+    try {
+      if (!T) T = await import(m.cdn);
+      const { pipeline, env } = T;
+      env.allowLocalModels = false;
+      try { await caches.open('ghiam-probe'); } catch (e) { env.useBrowserCache = false; }
+      const adapter = await hasGPU();
+      const device = (adapter && !m.cpuOnly) ? 'webgpu' : 'wasm';
+      if (m.gpuOnly && !adapter) throw new Error('NO_GPU');
+      const key = m.model + '|' + device;
+      if (loadedKey !== key) {
+        if (asr && asr.dispose) { try { await asr.dispose(); } catch (e) {} }
+        asr = null; loadedKey = null;
+        let dtype;
+        if (m.cpuOnly) {
+          dtype = { encoder_model: 'q8', decoder_model_merged: 'q8' };
+        } else if (device === 'webgpu') {
+          const f16 = adapter.features && adapter.features.has('shader-f16');
+          dtype = { encoder_model: f16 ? 'fp16' : 'fp32', decoder_model_merged: 'q4' };
+        } else {
+          dtype = { encoder_model: 'q8', decoder_model_merged: 'q8' };
+        }
+        asr = await pipeline('automatic-speech-recognition', m.model, {
+          device, dtype,
+          progress_callback: (p) => send({ type: 'progress', p }),
+        });
+        send({ type: 'warming' });
+        await asr(new Float32Array(16000), { language: m.cpuOnly ? 'vietnamese' : 'english', task: 'transcribe', max_new_tokens: 4 });
+        loadedKey = key;
+      }
+      send({ type: 'ready', device });
+    } catch (e) {
+      send({ type: 'load-error', error: String(e && e.message || e) });
+    }
+    return;
+  }
+  if (m.type === 'transcribe') {
+    try {
+      const opts = { task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 };
+      opts.language = m.language || 'vietnamese';
+      if (m.timestamps) opts.return_timestamps = true;
+      const out = await asr(m.audio, opts);
+      send({ type: 'result', id: m.id, text: out.text || '', chunks: out.chunks || null });
+    } catch (e) {
+      send({ type: 'result', id: m.id, error: String(e && e.message || e) });
+    }
+  }
+};`;
+
+// Trang phải được mở trực tiếp bằng trình duyệt (bấm đúp vào file đã tải về).
+// Khung xem trước trong ứng dụng chặn cả Web Worker lẫn việc thu âm thanh màn hình.
+const EMBEDDED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+const OPEN_DIRECTLY = 'Trang đang chạy trong khung xem trước nên trình duyệt chặn việc thu âm thanh và chuyển chữ. Hãy tải file về máy, rồi bấm đúp vào file để mở bằng Cốc Cốc (hoặc Chrome/Edge).';
+let worker = null;
+try {
+  worker = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })));
+} catch (e) {
+  worker = null;
+}
+if (!worker || EMBEDDED) {
+  const b = document.createElement('div');
+  b.className = 'msg err'; b.style.marginTop = '0'; b.style.marginBottom = '16px'; b.style.fontSize = '16px';
+  b.textContent = OPEN_DIRECTLY;
+  document.querySelector('.wrap').insertBefore(b, document.querySelector('.card'));
+}
+const WORKER_OK = !!worker;
+if (!worker) worker = { postMessage() {}, set onmessage(f) {}, set onerror(f) {} };
+let modelReady = false, loadingPromise = null, loadedModel = null;
+const pending = new Map();   // id -> {resolve}
+let jobSeq = 0;
+const fileProgress = {};
+
+worker.onmessage = (ev) => {
+  const m = ev.data;
+  if (m.type === 'progress') onProgress(m.p);
+  else if (m.type === 'result') { const p = pending.get(m.id); if (p) { pending.delete(m.id); p.resolve(m); } updateQueue(); }
+  else if (m.type === 'probe') fillModels(m.gpu);
+  else if (m.type === 'warming') showProgress(100, 'Đang khởi động mô hình…');
+  if (m.type === 'ready' || m.type === 'load-error') { const r = loadWaiter; loadWaiter = null; if (r) r(m); }
+};
+worker.onerror = (e) => showMsg('Không chạy được bộ nhận dạng: ' + (e.message || 'lỗi không rõ'), 'err');
+let loadWaiter = null;
+
+function fillModels(gpu) {
+  ui.model.innerHTML = '';
+  for (const [k, v] of Object.entries(MODELS)) {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = v.label + (v.gpu && !gpu ? ' – máy này không hỗ trợ' : '');
+    if (v.gpu && !gpu) o.disabled = true;
+    ui.model.appendChild(o);
+  }
+  let saved = null; try { saved = localStorage.getItem(STORE_KEY + '_model'); } catch (e) {}
+  ui.model.value = (saved && MODELS[saved] && !(MODELS[saved].gpu && !gpu)) ? saved : ((ui.lang.value === 'english') ? (gpu ? 'small' : 'base') : (gpu ? 'pho_small' : 'pho_base'));
+  ui.model.dataset.gpu = gpu ? '1' : '';
+}
+if (WORKER_OK) worker.postMessage({ type: 'probe' }); else fillModels(false);
+ui.model.addEventListener('change', () => { try { localStorage.setItem(STORE_KEY + '_model', ui.model.value); } catch (e) {} });
+try { const l = localStorage.getItem(STORE_KEY + '_lang'); if (l === 'vietnamese' || l === 'english') ui.lang.value = l; } catch (e) {}
+ui.lang.addEventListener('change', () => { try { localStorage.setItem(STORE_KEY + '_lang', ui.lang.value); } catch (e) {} });
+
+function onProgress(p) {
+  if (!p || !p.file) return;
+  if (p.status === 'progress' || p.status === 'done') {
+    fileProgress[p.file] = { loaded: p.loaded || (fileProgress[p.file] && fileProgress[p.file].total) || 0, total: p.total || (fileProgress[p.file] && fileProgress[p.file].total) || 0 };
+    if (p.status === 'done' && fileProgress[p.file].total) fileProgress[p.file].loaded = fileProgress[p.file].total;
+    let L = 0, Tt = 0;
+    for (const f of Object.values(fileProgress)) { L += f.loaded; Tt += f.total; }
+    const pct = Tt ? Math.min(100, L / Tt * 100) : 0;
+    showProgress(pct, `Đang tải mô hình: ${(L / 1e6).toFixed(0)} / ${(Tt / 1e6).toFixed(0)} MB`);
+  }
+}
+function showProgress(pct, text) {
+  ui.progress.style.display = 'block';
+  ui.progBar.style.width = pct.toFixed(1) + '%';
+  ui.progTxt.textContent = text;
+}
+function hideProgress() { ui.progress.style.display = 'none'; }
+
+function ensureModel() {
+  if (!WORKER_OK) { showMsg(OPEN_DIRECTLY, 'err'); return Promise.resolve(false); }
+  const key = ui.model.value;
+  if (MODELS[key].vi && ui.lang.value !== 'vietnamese') { showMsg('Mô hình PhoWhisper chỉ nghe được tiếng Việt. Nội dung tiếng Anh hãy chọn mô hình Small hoặc Base.', 'err'); return Promise.resolve(false); }
+  if (modelReady && loadedModel === key) return Promise.resolve(true);
+  if (loadingPromise) return loadingPromise;
+  modelReady = false;
+  for (const k in fileProgress) delete fileProgress[k];
+  showProgress(0, 'Đang chuẩn bị mô hình…');
+  loadingPromise = new Promise((resolve) => {
+    loadWaiter = (m) => {
+      loadingPromise = null;
+      if (m.type === 'ready') {
+        modelReady = true; loadedModel = key; hideProgress();
+        resolve(true);
+      } else {
+        hideProgress();
+        if (m.error === 'NO_GPU') showMsg('Máy này không có WebGPU nên không chạy được mô hình Large Turbo. Hãy chọn Small hoặc Base.', 'err');
+        else if (MODELS[key].vi) showMsg('Không chạy được mô hình PhoWhisper trên máy này. Hãy chọn mô hình Small hoặc Base (Whisper gốc) rồi thử lại. (Chi tiết: ' + m.error + ')', 'err');
+        else showMsg('Không tải được mô hình. Kiểm tra kết nối mạng rồi thử lại. (Chi tiết: ' + m.error + ')', 'err');
+        resolve(false);
+      }
+    };
+    worker.postMessage({ type: 'load', cdn: CDN, model: MODELS[key].id, gpuOnly: !!MODELS[key].gpu, cpuOnly: !!MODELS[key].vi });
+  });
+  return loadingPromise;
+}
+
+function transcribe(audio16k, timestamps) {
+  const id = ++jobSeq;
+  return new Promise((resolve) => {
+    pending.set(id, { resolve });
+    updateQueue();
+    worker.postMessage({ type: 'transcribe', id, audio: audio16k, language: ui.lang.value || null, timestamps: !!timestamps }, [audio16k.buffer]);
+  });
+}
+function updateQueue() {
+  const n = pending.size;
+  ui.queue.textContent = n ? `Đang chuyển chữ: ${n} đoạn` + (n >= 4 ? ' (máy xử lý không kịp, nên chọn mô hình nhẹ hơn)' : '') : '';
+}
+
+/* ---------------- Lọc câu “ảo” mà Whisper hay tự sinh khi im lặng ---------------- */
+const JUNK = [
+  /ghiền mì gõ/i, /subscribe/i, /đăng ký kênh/i, /amara\.org/i, /subtitles? by/i, /phụ đề (được thực hiện|bởi)/i,
+  /không bỏ lỡ những video hấp dẫn/i, /hẹn gặp lại các bạn trong (những|các) video tiếp theo/i, /la la school/i,
+];
+function cleanText(t) {
+  t = (t || '').replace(/\s+/g, ' ').trim();
+  if (!t) return '';
+  if (/^[\s.,!?…\-–♪*()\[\]]*$/.test(t)) return '';
+  if (/^\[.*\]$|^\(.*\)$/.test(t)) return '';            // [Music], (tiếng nhạc)…
+  if (JUNK.some((r) => r.test(t))) return '';
+  // gộp các cụm lặp lại liên tiếp (lỗi lặp vòng của Whisper)
+  t = t.replace(/(\b.{2,60}?[.,!?]?\s)(\1){2,}/gi, '$1');
+  return t.trim();
+}
+
+/* ---------------- Văn bản ---------------- */
+let segments = [];   // {t: giây, text}
+function fmt(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  const mm = String(m).padStart(2, '0'), ss = String(s).padStart(2, '0');
+  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(segments)); } catch (e) {} }
+function render() {
+  ui.transcript.querySelectorAll('.seg:not(.pending)').forEach((n) => n.remove());
+  const pend = ui.transcript.querySelector('.seg.pending');
+  for (const [i, s] of segments.entries()) ui.transcript.insertBefore(segEl(s, i), pend);
+  refreshMeta();
+}
+function segEl(s, i) {
+  const d = document.createElement('div'); d.className = 'seg';
+  const t = document.createElement('span'); t.className = 't'; t.textContent = s.label || fmt(s.t);
+  const x = document.createElement('div'); x.className = 'x'; x.contentEditable = 'true'; x.spellcheck = false; x.textContent = s.text;
+  x.addEventListener('input', () => { segments[i].text = x.textContent; save(); });
+  d.append(t, x); return d;
+}
+function addSegment(s) {
+  const nearBottom = ui.transcript.scrollHeight - ui.transcript.scrollTop - ui.transcript.clientHeight < 60;
+  segments.push(s);
+  const pend = ui.transcript.querySelector('.seg.pending');
+  ui.transcript.insertBefore(segEl(s, segments.length - 1), pend);
+  save(); refreshMeta();
+  if (nearBottom) ui.transcript.scrollTop = ui.transcript.scrollHeight;
+}
+function refreshMeta() {
+  ui.empty.style.display = segments.length || ui.transcript.querySelector('.seg.pending') ? 'none' : 'block';
+  const words = segments.reduce((a, s) => a + (s.text.trim() ? s.text.trim().split(/\s+/).length : 0), 0);
+  ui.count.textContent = segments.length ? `${segments.length} đoạn · ${words} từ` : '';
+}
+function setPending(on, text) {
+  let p = ui.transcript.querySelector('.seg.pending');
+  if (!on) { if (p) p.remove(); refreshMeta(); return; }
+  if (!p) {
+    p = document.createElement('div'); p.className = 'seg pending';
+    p.innerHTML = '<span class="t">…</span><div class="x"></div>';
+    ui.transcript.appendChild(p);
+  }
+  p.querySelector('.x').textContent = text;
+  refreshMeta();
+}
+function exportText() {
+  const withT = ui.withTime.checked;
+  return segments.filter((s) => s.text.trim()).map((s) => withT ? `[${s.label || fmt(s.t)}] ${s.text.trim()}` : s.text.trim()).join('\n');
+}
+function stamp() {
+  const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}`;
+}
+async function saveFile(blob, name, desc, mime, ext) {
+  if (window.showSaveFilePicker) {
+    try {
+      const h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: desc, accept: { [mime]: [ext] } }] });
+      const w = await h.createWritable(); await w.write(blob); await w.close();
+      showMsg('Đã lưu file “' + h.name + '”.', 'info');
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;   // người dùng bấm Hủy
+    }
+  }
+  download(blob, name);
+  showMsg('Đã tải “' + name + '” vào thư mục Tải xuống (Downloads).', 'info');
+}
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+ui.copy.onclick = async () => {
+  const t = exportText(); if (!t) return showMsg('Chưa có văn bản để sao chép.', 'info');
+  try { await navigator.clipboard.writeText(t); showMsg('Đã sao chép văn bản.', 'info'); }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); showMsg('Đã sao chép văn bản.', 'info'); }
+};
+ui.txt.onclick = () => {
+  const t = exportText(); if (!t) return showMsg('Chưa có văn bản để tải.', 'info');
+  saveFile(new Blob(['﻿' + t.replace(/\n/g, '\r\n')], { type: 'text/plain' }), `van-ban_${stamp()}.txt`, 'File văn bản', 'text/plain', '.txt');
+};
+ui.clear.onclick = () => {
+  if (!segments.length) return;
+  if (!confirm('Xóa toàn bộ văn bản? Thao tác này không hoàn tác được.')) return;
+  segments = []; save(); render();
+};
+try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); if (Array.isArray(s)) { segments = s; render(); } } catch (e) {}
+
+function showMsg(text, kind) {
+  ui.msg.className = 'msg ' + (kind || 'info'); ui.msg.textContent = text;
+  clearTimeout(showMsg._t);
+  if (kind === 'info') showMsg._t = setTimeout(() => { ui.msg.className = 'msg'; }, 4000);
+}
+function clearMsg() { ui.msg.className = 'msg'; }
+
+/* ---------------- Đổi tần số mẫu về 16 kHz ---------------- */
+async function resampleTo16k(data, rate) {
+  if (rate === TARGET_SR) return data;
+  const len = Math.max(1, Math.round(data.length * TARGET_SR / rate));
+  const off = new OfflineAudioContext(1, len, TARGET_SR);
+  const buf = off.createBuffer(1, data.length, rate);
+  buf.copyToChannel(data, 0);
+  const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+  const out = await off.startRendering();
+  return out.getChannelData(0).slice();
+}
+function toMono(audioBuffer) {
+  const n = audioBuffer.numberOfChannels, len = audioBuffer.length;
+  if (n === 1) return audioBuffer.getChannelData(0).slice();
+  const out = new Float32Array(len);
+  for (let c = 0; c < n; c++) { const d = audioBuffer.getChannelData(c); for (let i = 0; i < len; i++) out[i] += d[i] / n; }
+  return out;
+}
+
+/* ---------------- Ghi âm trực tiếp ---------------- */
+let rec = null;   // trạng thái phiên ghi
+
+function resetSegmenter(r) {
+  r.blocks = []; r.blockSilent = []; r.samples = 0; r.voiced = 0; r.segStart = r.totalSamples;
+}
+
+function onAudioBlock(r, block) {
+  // block: Float32Array (mono) ở tần số r.rate
+  let sum = 0; for (let i = 0; i < block.length; i++) sum += block[i] * block[i];
+  const rms = Math.sqrt(sum / block.length);
+  ui.level.style.width = Math.min(100, rms * 900) + '%';
+  if (r.paused) return;
+  const silent = rms < SILENCE_RMS;
+
+  if (r.samples === 0 && silent) {
+    // chưa có tiếng nói: chỉ giữ một khúc ngắn phía trước để không mất âm đầu
+    r.pre.push(block); r.preLen += block.length;
+    while (r.pre.length > 1 && r.preLen - r.pre[0].length >= PREROLL_S * r.rate) { r.preLen -= r.pre[0].length; r.pre.shift(); }
+    r.totalSamples += block.length;
+    return;
+  }
+  if (r.samples === 0) {
+    // bắt đầu một đoạn mới, kèm phần đệm phía trước
+    r.segStart = r.totalSamples - r.preLen;
+    for (const b of r.pre) { r.blocks.push(b); r.blockSilent.push(true); r.samples += b.length; }
+    r.pre = []; r.preLen = 0;
+  }
+  r.blocks.push(block); r.blockSilent.push(silent); r.samples += block.length;
+  if (!silent) r.voiced += block.length;
+  r.totalSamples += block.length;
+
+  const dur = r.samples / r.rate;
+  let tailSilent = 0;
+  for (let i = r.blocks.length - 1; i >= 0 && r.blockSilent[i]; i--) tailSilent += r.blocks[i].length;
+  if ((dur >= MIN_SEG_S && tailSilent / r.rate >= PAUSE_S) || dur >= MAX_SEG_S) flushSegment(r);
+  else if (tailSilent / r.rate >= 2.5 && r.voiced / r.rate < 0.25) { resetSegmenter(r); }  // chỉ là tiếng động lẻ
+}
+
+function flushSegment(r) {
+  if (!r.samples) return;
+  const startSec = r.segStart / r.rate;
+  const voiced = r.voiced / r.rate;
+  const all = new Float32Array(r.samples);
+  let o = 0; for (const b of r.blocks) { all.set(b, o); o += b.length; }
+  resetSegmenter(r);
+  if (voiced < 0.25) return;
+  r.inflight++;
+  setPending(true, 'Đang chuyển thành chữ…');
+  const order = ++r.order;
+  (async () => {
+    const a16 = await resampleTo16k(all, r.rate);
+    const res = await transcribe(a16, false);
+    r.results.set(order, { t: startSec + r.offset, text: res.error ? '' : cleanText(res.text), err: res.error });
+    // ghi kết quả theo đúng thứ tự
+    while (r.results.has(r.nextOut)) {
+      const it = r.results.get(r.nextOut); r.results.delete(r.nextOut); r.nextOut++;
+      if (it.err) console.warn('Lỗi nhận dạng:', it.err);
+      if (it.text) addSegment({ t: it.t, text: it.text });
+    }
+    r.inflight--;
+    if (!r.inflight) setPending(r.active && !r.paused, 'Đang nghe…');
+    if (!r.active && !r.inflight) finishRecording(r);
+  })();
+}
+
+function setUI(state) {
+  const recording = state === 'rec' || state === 'pause';
+  ui.start.disabled = recording || state === 'busy';
+  ui.pause.disabled = !recording;
+  ui.stop.disabled = !recording;
+  ui.fileBtn.disabled = recording || state === 'busy'; ui.file.disabled = ui.fileBtn.disabled;
+  ui.model.disabled = recording || state === 'busy'; ui.lang.disabled = recording || state === 'busy';
+  ui.mic.disabled = recording || state === 'busy';
+  ui.dot.className = 'dot' + (state === 'rec' ? ' on' : state === 'pause' ? ' pause' : '');
+  ui.state.textContent = { idle: 'Chưa ghi', rec: 'Đang ghi', pause: 'Tạm dừng', busy: 'Đang xử lý…', fin: 'Đang chuyển nốt phần cuối…' }[state] || '';
+  ui.pause.textContent = state === 'pause' ? '▶ Tiếp tục' : '❚❚ Tạm dừng';
+}
+setUI('idle');
+
+ui.start.onclick = async () => {
+  clearMsg();
+  if (!WORKER_OK || EMBEDDED) return showMsg(OPEN_DIRECTLY, 'err');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+    return showMsg('Trình duyệt này không hỗ trợ thu âm thanh hệ thống. Hãy mở trang bằng Cốc Cốc, Chrome hoặc Edge trên máy tính.', 'err');
+  }
+  let display;
+  try {
+    display = await navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: 1, width: { ideal: 320 }, height: { ideal: 240 } },
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      systemAudio: 'include', selfBrowserSurface: 'exclude', surfaceSwitching: 'include',
+    });
+  } catch (e) {
+    if (e && e.name === 'NotAllowedError') return showMsg('Bạn đã hủy chia sẻ, nên chưa ghi được gì.', 'info');
+    return showMsg('Không mở được chia sẻ âm thanh: ' + (e.message || e), 'err');
+  }
+  if (!display.getAudioTracks().length) {
+    display.getTracks().forEach((t) => t.stop());
+    return showMsg('Chưa có âm thanh: lúc chia sẻ, hãy bật ô “Chia sẻ cả âm thanh hệ thống” (hoặc “Chia sẻ cả âm thanh thẻ”) rồi thử lại.', 'err');
+  }
+  let mic = null;
+  if (ui.mic.checked) {
+    try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { showMsg('Không mở được micro, trang sẽ chỉ thu âm thanh máy tính.', 'info'); }
+  }
+
+  setUI('busy');
+  const ok = await ensureModel();
+  if (!ok) { display.getTracks().forEach((t) => t.stop()); if (mic) mic.getTracks().forEach((t) => t.stop()); setUI('idle'); return; }
+
+  const ctx = new AudioContext();
+  const mix = ctx.createGain();
+  mix.channelCount = 1; mix.channelCountMode = 'explicit'; mix.channelInterpretation = 'speakers';
+  const srcs = [ctx.createMediaStreamSource(new MediaStream(display.getAudioTracks()))];
+  if (mic) srcs.push(ctx.createMediaStreamSource(mic));
+  srcs.forEach((s) => s.connect(mix));
+  const proc = ctx.createScriptProcessor(4096, 1, 1);
+  const silentOut = ctx.createGain(); silentOut.gain.value = 0;   // không phát lại ra loa, tránh vọng tiếng
+  mix.connect(proc); proc.connect(silentOut); silentOut.connect(ctx.destination);
+
+  // ghi lại file âm thanh song song
+  const dest = ctx.createMediaStreamDestination(); mix.connect(dest);
+  let recorder = null; const chunks = [];
+  try {
+    const mt = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
+    recorder = new MediaRecorder(dest.stream, mt ? { mimeType: mt } : undefined);
+    recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    recorder.start(1000);
+  } catch (e) { recorder = null; }
+
+  const offset = segments.length ? (segments[segments.length - 1].t || 0) + 1 : 0;
+  rec = {
+    ctx, proc, display, mic, recorder, chunks, rate: ctx.sampleRate, active: true, paused: false,
+    totalSamples: 0, pre: [], preLen: 0, inflight: 0, order: 0, nextOut: 1, results: new Map(),
+    offset: offset, startedAt: performance.now(), pausedMs: 0, pauseStart: 0,
+  };
+  if (segments.length) addSegment({ t: offset, text: '— Phiên ghi mới —', label: fmt(offset) });
+  resetSegmenter(rec);
+  const r = rec;
+  proc.onaudioprocess = (e) => { if (r.active) onAudioBlock(r, new Float32Array(e.inputBuffer.getChannelData(0))); };
+  display.getAudioTracks()[0].addEventListener('ended', () => { if (r.active) stopRecording(); });
+  display.getVideoTracks().forEach((t) => t.addEventListener('ended', () => { if (r.active) stopRecording(); }));
+  r.timer = setInterval(() => {
+    const ms = (r.paused ? r.pauseStart : performance.now()) - r.startedAt - r.pausedMs;
+    ui.timer.textContent = fmt(ms / 1000);
+  }, 500);
+  ui.audio.disabled = true;
+  setPending(true, 'Đang nghe…');
+  setUI('rec');
+};
+
+ui.pause.onclick = () => {
+  const r = rec; if (!r || !r.active) return;
+  r.paused = !r.paused;
+  if (r.paused) {
+    r.pauseStart = performance.now();
+    flushSegment(r);
+    if (r.recorder && r.recorder.state === 'recording') r.recorder.pause();
+    if (!r.inflight) setPending(false);
+    setUI('pause');
+  } else {
+    r.pausedMs += performance.now() - r.pauseStart;
+    if (r.recorder && r.recorder.state === 'paused') r.recorder.resume();
+    setPending(true, 'Đang nghe…');
+    setUI('rec');
+  }
+};
+
+ui.stop.onclick = () => stopRecording();
+
+function stopRecording() {
+  const r = rec; if (!r || !r.active) return;
+  r.paused = false;
+  flushSegment(r);
+  r.active = false;
+  r.proc.onaudioprocess = null;
+  clearInterval(r.timer);
+  ui.level.style.width = '0%';
+  r.display.getTracks().forEach((t) => t.stop());
+  if (r.mic) r.mic.getTracks().forEach((t) => t.stop());
+  const done = () => { r.ctx.close().catch(() => {}); };
+  if (r.recorder && r.recorder.state !== 'inactive') {
+    r.recorder.onstop = () => {
+      r.audioBlob = new Blob(r.chunks, { type: r.recorder.mimeType || 'audio/webm' });
+      ui.audio.disabled = !r.audioBlob.size;
+      done();
+    };
+    r.recorder.stop();
+  } else done();
+  if (r.inflight) { setPending(true, 'Đang chuyển nốt phần cuối…'); setUI('fin'); ui.start.disabled = true; }
+  else finishRecording(r);
+}
+function finishRecording(r) {
+  if (r.finished) return; r.finished = true;
+  setPending(false);
+  setUI('idle');
+}
+ui.audio.onclick = () => {
+  if (!rec || !rec.audioBlob) return showMsg('Chưa có bản ghi âm. Hãy ghi rồi bấm Dừng trước.', 'info');
+  saveFile(new Blob([rec.audioBlob], { type: 'audio/webm' }), `ghi-am_${stamp()}.webm`, 'File ghi âm', 'audio/webm', '.webm');
+};
+
+/* ---------------- Chuyển từ file có sẵn ---------------- */
+ui.fileBtn.onclick = () => ui.file.click();
+ui.file.onchange = async () => {
+  const f = ui.file.files[0]; ui.file.value = '';
+  if (!f) return;
+  clearMsg(); setUI('busy');
+  try {
+    const ok = await ensureModel(); if (!ok) return;
+    showProgress(0, 'Đang đọc file…');
+    const ab = await f.arrayBuffer();
+    const ctx = new AudioContext();
+    let decoded;
+    try { decoded = await ctx.decodeAudioData(ab); }
+    catch (e) { showMsg('Không đọc được âm thanh trong file này. Hãy thử file MP3, WAV, M4A hoặc MP4.', 'err'); return; }
+    finally { ctx.close().catch(() => {}); }
+    const a16 = await resampleTo16k(toMono(decoded), decoded.sampleRate);
+    const total = a16.length / TARGET_SR;
+    hideProgress();
+    if (segments.length) addSegment({ t: 0, text: `— File: ${f.name} —`, label: '00:00' });
+    // chia file dài thành từng khúc 5 phút để hiện dần kết quả
+    const STEP = 300 * TARGET_SR;
+    for (let s = 0; s < a16.length; s += STEP) {
+      const part = a16.slice(s, Math.min(a16.length, s + STEP));
+      const base = s / TARGET_SR;
+      setPending(true, `Đang chuyển file thành chữ… ${fmt(base)} / ${fmt(total)}`);
+      const res = await transcribe(part, true);
+      if (res.error) { showMsg('Lỗi khi nhận dạng: ' + res.error, 'err'); break; }
+      const chunks = res.chunks && res.chunks.length ? res.chunks : [{ timestamp: [0], text: res.text }];
+      for (const c of chunks) {
+        const t = cleanText(c.text);
+        if (t) addSegment({ t: base + ((c.timestamp && c.timestamp[0]) || 0), text: t });
+      }
+    }
+    showMsg('Đã chuyển xong file “' + f.name + '”.', 'info');
+  } catch (e) {
+    showMsg('Có lỗi khi xử lý file: ' + (e.message || e), 'err');
+  } finally {
+    setPending(false); hideProgress(); setUI('idle');
+  }
+};
+
+window.addEventListener('beforeunload', (e) => { if (rec && rec.active) { e.preventDefault(); e.returnValue = ''; } });
+
+// Dùng cho kiểm thử tự động: đưa âm thanh vào như đang ghi trực tiếp
+window.__testFeed = async (samples, rate) => {
+  if (!(await ensureModel())) return false;
+  const r = { rate, active: true, paused: false, totalSamples: 0, pre: [], preLen: 0, inflight: 0, order: 0, nextOut: 1, results: new Map(), offset: 0 };
+  resetSegmenter(r);
+  for (let i = 0; i < samples.length; i += 4096) onAudioBlock(r, samples.slice(i, i + 4096));
+  flushSegment(r); r.active = false;
+  while (r.inflight) await new Promise((ok) => setTimeout(ok, 200));
+  return true;
+};
+})();
+</script>
+</body>
+</html>
