@@ -159,34 +159,11 @@
 
       <div class="card">
         <h2>Bài giảng dễ hiểu (Claude giảng)</h2>
-        <div id="aiSetup" class="msg info" style="display:block">
-          <b>Cài một lần:</b> trang cần một "khóa API" của Claude để tự gọi Claude giảng bài, thầy không phải chép qua lại.
-          <ol style="margin:6px 0">
-            <li>Vào <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>, đăng nhập (tài khoản này tách riêng với gói Claude Pro), nạp tối thiểu 5 USD ở mục Billing.</li>
-            <li>Bấm <b>Create Key</b>, chép khóa (bắt đầu bằng <span class="kbd">sk-ant-</span>), dán vào ô dưới rồi bấm Lưu.</li>
-          </ol>
-          Mỗi lần giảng tốn khoảng 1.000–5.000 đồng tùy độ dài bài. Khóa chỉ lưu trong trình duyệt trên máy thầy.
-        </div>
-        <div class="row">
-          <label class="f">AI giảng bài
-            <select id="aiProvider">
-              <option value="manual">Claude.ai (chép lệnh, mở cuộc trò chuyện mới)</option>
-              <option value="claude">Claude tự giảng trong trang (cần khóa API, trả phí)</option>
-              <option value="gemini">Gemini tự giảng trong trang (khóa miễn phí)</option>
-            </select>
-          </label>
-          <label class="f" id="aiKeyWrap">Khóa API
-            <input type="password" id="aiKey" placeholder="sk-ant-..." style="min-width:300px" autocomplete="off">
-          </label>
-          <button id="btnSaveKey">Lưu</button>
-          <span class="muted" id="keyState" style="padding-bottom:9px"></span>
-        </div>
-        <p class="note" id="geminiHelp" style="display:none">Lấy khóa Gemini miễn phí tại <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (đăng nhập Gmail, bấm Create API key).</p>
+        <p style="margin-top:0">Bấm nút bên dưới: trang tự chép lệnh giảng (đã kèm nội dung bài) và mở một cuộc trò chuyện Claude mới ở thẻ bên cạnh. Ở thẻ Claude chỉ cần bấm vào ô chat, <b>Ctrl+V</b> rồi <b>Enter</b>. Miễn phí, không cần khóa hay tài khoản trả phí.</p>
         <div class="controls">
-          <button class="primary" id="btnAIAll">✨ Giảng cả bài</button>
-          <button id="btnAIQA">✨ Câu hỏi hội đồng có thể hỏi</button>
-          <button id="btnAIParts" title="Giảng lần lượt từng phần trong kế hoạch học">✨ Giảng từng phần (theo kế hoạch)</button>
-          <span class="spacer"></span>
+          <button class="primary" id="btnAIAll">📋 Giảng cả bài (mở Claude)</button>
+          <button id="btnAIQA">📋 Câu hỏi hội đồng (mở Claude)</button>
+                    <span class="spacer"></span>
           <button class="small" id="btnEditExplain">Sửa / dán tay</button>
         </div>
         <div class="progress" id="aiProgress"><div class="bar"><i id="aiBar"></i></div><div class="txt" id="aiTxt"></div></div>
@@ -242,7 +219,7 @@
         </label>
         <label class="chk" style="padding-bottom:9px"><input type="checkbox" id="hideText"> Che chữ (trả bài thuộc lòng)</label>
       </div>
-      <details id="partLecture" style="margin-top:12px"><summary>📘 Bài giảng phần này</summary><div class="controls" style="margin-top:8px"><button class="small" id="btnAIPart">✨ Giảng phần này</button></div><div class="lecture" id="partLectureView"></div></details>
+      <details id="partLecture" style="margin-top:12px"><summary>📘 Bài giảng phần này</summary><div class="controls" style="margin-top:8px"><button class="small" id="btnAIPart">📋 Giảng phần này (mở Claude)</button></div><div class="lecture" id="partLectureView"></div></details>
       <h3>Nội dung cần nói</h3>
       <div class="target" id="target"></div>
       <div class="controls">
@@ -308,8 +285,8 @@
 'use strict';
 
 /* ================= Cấu hình ================= */
-const APP_VERSION = '4 (09/12/2026)';
-const APP_BUILD = 4;
+const APP_VERSION = '5 (09/12/2026)';
+const APP_BUILD = 5;
 const ONLINE_URL = 'https://teacherdat.github.io/ghi-am-van-ban/thuyet-trinh/';
 const CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 const STORE_KEY = 'thuyettrinh_v1';
@@ -769,7 +746,7 @@ function renderDoc(doc) {
   $('docStats').innerHTML = `<span><b>${doc.paras.length}</b> đoạn</span><span><b>${words.toLocaleString('vi-VN')}</b> chữ</span><span>Nói hết bài khoảng <b>${Math.max(1, Math.round(mins))} phút</b> (ước tính ${SPEAK_WPM[doc.lang]} chữ/phút)</span>`;
   $('docText').innerHTML = doc.paras.map((p) => `<p class="${p.h ? 'h' : ''}">${esc(p.text)}</p>`).join('');
   if (document.activeElement !== $('explain')) $('explain').value = doc.explain || '';
-  $('explainView').innerHTML = doc.explain ? md(doc.explain) : (ai.provider === 'manual' ? '<p class="muted">Bấm "Giảng cả bài (mở Claude)": trang chép lệnh và mở Claude ở thẻ mới, thầy chỉ cần Ctrl+V rồi Enter. Muốn lưu bài giảng lại để đọc sau thì bấm "Sửa / dán tay" và dán vào (không bắt buộc).</p>' : '<p class="muted">Chưa có bài giảng. Bấm "Giảng cả bài".</p>');
+  $('explainView').innerHTML = doc.explain ? md(doc.explain) : '<p class="muted">Muốn lưu bài giảng của Claude lại để đọc sau thì bấm "Sửa / dán tay" và dán vào (không bắt buộc).</p>';
   $('qaBox').style.display = doc.qa ? 'block' : 'none';
   $('qaView').innerHTML = md(doc.qa || '');
 }
@@ -827,92 +804,12 @@ async function copyText(t, okMsg) {
 }
 
 /* ---- Gọi AI trực tiếp (Claude hoặc Gemini) ---- */
-const AI_KEY = STORE_KEY + '_ai';
-let ai = { provider: 'manual', keys: {} };
-try { const x = JSON.parse(localStorage.getItem(AI_KEY) || 'null'); if (x) ai = Object.assign(ai, x); } catch (e) {}
-if (ai.provider !== 'manual' && !ai.keys[ai.provider]) ai.provider = 'manual';
-const CLAUDE_MODEL = 'claude-opus-5-5';
-function saveAI() { try { localStorage.setItem(AI_KEY, JSON.stringify(ai)); } catch (e) {} }
-function renderAI() {
-  $('aiProvider').value = ai.provider;
-  const p = ai.provider, k = ai.keys[p] || '';
-  $('aiKeyWrap').style.display = $('btnSaveKey').style.display = p === 'manual' ? 'none' : '';
-  $('aiKey').placeholder = p === 'gemini' ? 'AIza...' : 'sk-ant-...';
-  $('aiKey').value = k;
-  $('geminiHelp').style.display = p === 'gemini' ? 'block' : 'none';
-  $('aiSetup').style.display = (p === 'claude' && !k) ? 'block' : 'none';
-  $('keyState').textContent = p === 'manual' ? '' : (k ? '✓ đã có khóa' : 'chưa có khóa');
-  const man = p === 'manual';
-  $('btnAIAll').textContent = man ? '📋 Giảng cả bài (mở Claude)' : '✨ Giảng cả bài';
-  $('btnAIQA').textContent = man ? '📋 Câu hỏi hội đồng (mở Claude)' : '✨ Câu hỏi hội đồng có thể hỏi';
-  $('btnAIParts').style.display = man ? 'none' : '';
-  $('btnAIPart').textContent = man ? '📋 Giảng phần này (mở Claude)' : '✨ Giảng phần này';
-}
-$('aiProvider').onchange = () => { ai.provider = $('aiProvider').value; saveAI(); renderAI(); };
-$('btnSaveKey').onclick = () => {
-  const k = $('aiKey').value.trim();
-  if (ai.provider === 'claude' && k && !/^sk-ant-/.test(k)) return showMsg('Khóa Claude phải bắt đầu bằng "sk-ant-". Kiểm tra lại đã chép đủ chưa.', 'err');
-  ai.keys[ai.provider] = k; saveAI(); renderAI(); showMsg(k ? 'Đã lưu khóa. Bấm "Giảng cả bài" để thử.' : 'Đã xóa khóa.', 'info');
-};
-async function callClaude(prompt, key) {
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', 'anthropic-beta': 'server-side-fallback-2026-07-01' },
-    body: JSON.stringify({ model: CLAUDE_MODEL, max_tokens: 16000, fallbacks: 'default', messages: [{ role: 'user', content: prompt }] }),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) {
-    const m = (j.error && j.error.message) || ('HTTP ' + r.status);
-    if (r.status === 401) throw new Error('Khóa Claude không đúng hoặc đã bị xóa.');
-    if (r.status === 400 && /credit|balance|billing/i.test(m)) throw new Error('Tài khoản Claude API hết tiền. Vào platform.claude.com → Billing để nạp thêm.');
-    if (r.status === 429) throw new Error('Gọi Claude quá nhanh. Đợi 1 phút rồi bấm lại.');
-    throw new Error(m);
-  }
-  if (j.stop_reason === 'refusal') throw new Error('Claude từ chối trả lời nội dung này.');
-  return (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
-}
-let geminiModel = null;
-async function callGemini(prompt, key) {
-  const H = { 'x-goog-api-key': key, 'content-type': 'application/json' };
-  if (!geminiModel) {
-    // Google đổi tên mô hình thường xuyên: tự chọn bản Flash mới nhất đang mở
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: H });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(r.status === 400 || r.status === 403 ? 'Khóa Gemini không đúng.' : ((j.error && j.error.message) || 'HTTP ' + r.status));
-    const ok = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent') && /flash/.test(m.name) && !/lite|image|tts|live|audio|embed|thinking|exp/.test(m.name));
-    const ver = (n) => parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]);
-    ok.sort((a, b) => (ver(b.name) - ver(a.name)) || ((/preview/.test(a.name) ? 1 : 0) - (/preview/.test(b.name) ? 1 : 0)) || ((/latest/.test(b.name) ? 1 : 0) - (/latest/.test(a.name) ? 1 : 0)));
-    if (!ok.length) throw new Error('Không tìm thấy mô hình Gemini dùng được với khóa này.');
-    geminiModel = ok[0].name;
-  }
-  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/' + geminiModel + ':generateContent', { method: 'POST', headers: H, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] }) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) {
-    if (r.status === 429) throw new Error('Gemini báo hết lượt miễn phí hôm nay (hoặc gọi quá nhanh). Thử lại sau, hoặc dùng Claude.');
-    throw new Error((j.error && j.error.message) || 'HTTP ' + r.status);
-  }
-  const c = j.candidates && j.candidates[0];
-  const t = c && c.content && (c.content.parts || []).map((p) => p.text || '').join('').trim();
-  if (!t) throw new Error('Gemini không trả lời (có thể do bộ lọc nội dung).');
-  return t;
-}
-let aiBusy = false;
-async function askAI(prompt, label) {
-  if (ai.provider === 'manual') {
-    // chép ngay trong lúc bấm, rồi mở một cuộc trò chuyện Claude mới
-    try { navigator.clipboard.writeText(prompt).catch(() => {}); } catch (e) {}
-    window.open('https://claude.ai/new', '_blank', 'noopener');
-    copyText(prompt, '✓ Đã chép lệnh ' + label + ' và mở Claude ở thẻ mới.\nỞ thẻ Claude: bấm vào ô chat, Ctrl+V rồi Enter. Mỗi lần bấm là một cuộc trò chuyện mới.\n(Nếu thẻ Claude không tự mở: vào claude.ai/new rồi dán.)'); return null; }
-  const key = ai.keys[ai.provider];
-  if (!key) { setTab('doc'); renderAI(); showMsg('Chưa có khóa API. Làm theo phần "Cài một lần" ở mục Bài giảng rồi bấm lại.', 'err'); $('aiKey').focus(); return null; }
-  if (aiBusy) { showMsg('AI đang giảng phần trước, đợi chút nhé.', 'info'); return null; }
-  aiBusy = true;
-  const t0 = Date.now();
-  $('aiProgress').style.display = 'block';
-  const tick = setInterval(() => { const s = (Date.now() - t0) / 1000; $('aiBar').style.width = Math.min(95, s / 60 * 100) + '%'; $('aiTxt').textContent = (ai.provider === 'claude' ? 'Claude' : 'Gemini') + ' đang soạn ' + label + '… ' + Math.round(s) + ' giây (thường 20–90 giây)'; }, 500);
-  try { return await (ai.provider === 'claude' ? callClaude(prompt, key) : callGemini(prompt, key)); }
-  catch (e) { showMsg('Không gọi được AI: ' + (e.message || e) + (/Failed to fetch|NetworkError/i.test(String(e)) ? ' (kiểm tra mạng)' : ''), 'err'); return null; }
-  finally { clearInterval(tick); $('aiProgress').style.display = 'none'; aiBusy = false; }
+function askAI(prompt, label) {
+  // chép ngay trong lúc bấm, rồi mở một cuộc trò chuyện Claude mới (miễn phí, không cần khóa)
+  try { navigator.clipboard.writeText(prompt).catch(() => {}); } catch (e) {}
+  window.open('https://claude.ai/new', '_blank', 'noopener');
+  copyText(prompt, '✓ Đã chép lệnh ' + label + ' và mở Claude ở thẻ mới.\nỞ thẻ Claude: bấm vào ô chat, Ctrl+V rồi Enter. Mỗi lần bấm là một cuộc trò chuyện mới.\n(Nếu thẻ Claude không tự mở: vào claude.ai/new rồi dán.)');
+  return null;
 }
 // Hiển thị markdown đơn giản (tiêu đề, gạch đầu dòng, in đậm)
 function md(t) {
@@ -933,36 +830,14 @@ function md(t) {
   close();
   return out.join('');
 }
-$('btnAIAll').onclick = async () => {
-  const d = curDoc(); if (!d) return;
-  const t = await askAI(promptExplain(d, d.paras), 'bài giảng cả bài'); if (!t) return;
-  d.explain = t; save(); renderAll(); showMsg('Đã có bài giảng cả bài.', 'info');
-};
-$('btnAIQA').onclick = async () => {
-  const d = curDoc(); if (!d) return;
-  const t = await askAI(promptQA(d), 'câu hỏi hội đồng'); if (!t) return;
-  d.qa = t; save(); renderAll(); showMsg('Đã có danh sách câu hỏi hội đồng (cuối mục Bài giảng).', 'info');
-};
-async function lecturePart(d, idx) {
-  const p = d.plan.parts[idx];
-  const t = await askAI(promptExplain(d, p.paras, p.name), 'bài giảng ' + p.name); if (!t) return false;
-  d.partExplain = d.partExplain || {}; d.partExplain[partKey(p)] = t; save(); renderAll(); return true;
-}
-// khóa theo nội dung, để chia bài lại vẫn giữ bài giảng nếu phần không đổi
+$('btnAIAll').onclick = () => { const d = curDoc(); if (d) askAI(promptExplain(d, d.paras), 'giảng cả bài'); };
+$('btnAIQA').onclick = () => { const d = curDoc(); if (d) askAI(promptQA(d), 'câu hỏi hội đồng'); };
+// khóa theo nội dung, để chia bài lại phần không đổi vẫn giữ bài giảng đã dán
 function partKey(p) { const s = p.paras.map((x) => x.text).join('\n'); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return 'k' + (h >>> 0).toString(36) + '_' + s.length; }
-$('btnAIParts').onclick = async () => {
+$('btnAIPart').onclick = () => {
   const d = curDoc(); if (!d) return;
-  if (!d.plan) { setTab('plan'); return showMsg('Hãy chia bài ở tab "Kế hoạch học" trước, rồi quay lại bấm nút này.', 'err', $('planMsg')); }
-  const todo = d.plan.parts.map((p, i) => i).filter((i) => !(d.partExplain && d.partExplain[partKey(d.plan.parts[i])]));
-  if (!todo.length) return showMsg('Phần nào cũng đã có bài giảng.', 'info');
-  for (const i of todo) { if (!(await lecturePart(d, i))) return; }
-  showMsg('Đã giảng xong ' + todo.length + ' phần. Xem ở tab "Luyện & trả bài".', 'info');
-};
-$('btnAIPart').onclick = async () => {
-  const d = curDoc(); if (!d) return;
-  if (selectedPart === 'all') { const t = await askAI(promptExplain(d, d.paras), 'bài giảng cả bài'); if (t) { d.explain = t; save(); renderAll(); $('partLecture').open = true; } return; }
-  const idx = d.plan.parts.findIndex((p) => p.id === selectedPart);
-  if (await lecturePart(d, idx)) $('partLecture').open = true;
+  const part = findPart(d, selectedPart);
+  askAI(part.id === 'all' ? promptExplain(d, d.paras) : promptExplain(d, part.paras, part.name), 'giảng ' + part.name);
 };
 $('btnEditExplain').onclick = () => {
   const on = $('explain').style.display === 'none';
@@ -971,7 +846,6 @@ $('btnEditExplain').onclick = () => {
   $('btnEditExplain').textContent = on ? 'Xong' : 'Sửa / dán tay';
   if (!on) renderAll();
 };
-renderAI();
 
 /* ---- Tab 2: kế hoạch ---- */
 $('startDate').value = isoDate(new Date());
@@ -1015,7 +889,7 @@ function renderPlan(doc) {
       const p = pl.parts[d.learn], b = bestFor(doc, p.id);
       what = `<b>${p.name}</b> (${p.words} chữ ≈ ${Math.max(1, Math.round(p.words / SPEAK_WPM[doc.lang] * 10) / 10)} phút nói)<br><span class="muted">${esc(p.preview)}</span>` + (d.review != null ? `<br><span class="muted">+ ôn ${pl.parts[d.review].name}</span>` : '');
       res = badge(b ? b.score : null);
-      btn = `<button class="small" data-go="${p.id}">Luyện</button> <button class="small" data-prompt="${d.learn}">${doc.partExplain && doc.partExplain[partKey(p)] ? '📘 Xem bài giảng' : (ai.provider === 'manual' ? '📋 Giảng (mở Claude)' : '✨ Giảng')}</button>`;
+      btn = `<button class="small" data-go="${p.id}">Luyện</button> <button class="small" data-prompt="${d.learn}">📋 Giảng (mở Claude)</button>`;
     }
     return `<tr class="${d.date === today ? 'today' : ''}"><td>${viDate(d.date)}${d.date === today ? '<br><b>Hôm nay</b>' : ''}</td><td>${what}</td><td class="muted" style="font-size:14px">${dayBreakdown(pl.minutes, d)}</td><td>${res}</td><td style="white-space:nowrap">${btn}</td></tr>`;
   }).join('');
@@ -1024,12 +898,7 @@ $('planBody').onclick = (e) => {
   const d = curDoc(); if (!d || !d.plan) return;
   const go = e.target.closest('[data-go]'), pr = e.target.closest('[data-prompt]');
   if (go) { selectedPart = go.dataset.go; setTab('practice'); }
-  if (pr) {
-    const i = +pr.dataset.prompt, p = d.plan.parts[i];
-    const open = () => { selectedPart = p.id; setTab('practice'); $('partLecture').open = true; };
-    if (d.partExplain && d.partExplain[partKey(p)]) return open();
-    lecturePart(d, i).then((ok) => { if (ok) open(); });
-  }
+  if (pr) { const p = d.plan.parts[+pr.dataset.prompt]; askAI(promptExplain(d, p.paras, p.name), 'giảng ' + p.name); }
 };
 
 /* ---- Tab 3: luyện ---- */
@@ -1060,7 +929,7 @@ function renderPractice(doc) {
   sel.value = selectedPart;
   const part = findPart(doc, selectedPart);
   const lec = part.id === 'all' ? doc.explain : (doc.partExplain && doc.partExplain[partKey(part)]);
-  $('partLectureView').innerHTML = lec ? md(lec) : '<p class="muted">Chưa có bài giảng cho phần này.</p>';
+  $('partLectureView').innerHTML = lec ? md(lec) : '<p class="muted">Bấm nút trên: Claude mở ở thẻ mới, Ctrl+V rồi Enter.</p>';
   $('target').innerHTML = part.paras.map((p) => `<p${p.h ? ' style="font-weight:700"' : ''}>${esc(p.text)}</p>`).join('');
   fillModels(doc.lang);
   renderResult(doc);
