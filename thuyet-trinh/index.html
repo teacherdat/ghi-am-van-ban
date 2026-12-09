@@ -1158,8 +1158,8 @@ function errorItems(g) {
     const last = ks[ks.length - 1];
     const a = Math.max(0, k - 5), b = Math.min(g.words.length, last + 6);
     let word = ks.length > 1 ? g.words.slice(k, last + 1).map((w) => w.w).join(' ') : clean(g.words[k].w);
-    if (ks.length > 10) { const ws = word.split(' '); word = ws.slice(0, 6).join(' ') + ' … ' + ws.slice(-3).join(' '); }
-    out.push({ k, ks, word: clean(word), said: s.t === 'sub' ? s.s : '', kind: s.t === 'del' ? (ks.length > 1 ? 'Bỏ sót cả cụm (' + ks.length + ' chữ)' : 'Bỏ sót') : s.kind, tip: s.t === 'del' ? (ks.length > 2 ? 'Cả cụm này không nghe thấy: có thể quên bài hoặc nói tắt. Ôn lại đoạn này.' : 'Không nghe thấy: có thể quên, nói lướt hoặc nói quá nhỏ.') : s.tip, ctx: ks.length > 10 ? '(đoạn dài, xem chữ tô vàng ở trên)' : g.words.slice(a, b).map((w) => w.w).join(' '), ign: !!s.ign });
+    if (ks.length > 10) { const ws = clean(word).split(' '); word = ws.slice(0, 6).join(' ') + ' … ' + ws.slice(-3).join(' '); }
+    out.push({ k, ks, word: ks.length > 10 ? word : clean(word), said: s.t === 'sub' ? s.s : '', kind: s.t === 'del' ? (ks.length > 1 ? 'Bỏ sót cả cụm (' + ks.length + ' chữ)' : 'Bỏ sót') : s.kind, tip: s.t === 'del' ? (ks.length > 2 ? 'Cả cụm này không nghe thấy: có thể quên bài hoặc nói tắt. Ôn lại đoạn này.' : 'Không nghe thấy: có thể quên, nói lướt hoặc nói quá nhỏ.') : s.tip, ctx: ks.length > 10 ? '(đoạn dài, xem chữ tô vàng ở trên)' : g.words.slice(a, b).map((w) => w.w).join(' '), ign: !!s.ign });
     k = last;
   }
   return out;
