@@ -170,9 +170,9 @@
         <div class="row">
           <label class="f">AI giảng bài
             <select id="aiProvider">
-              <option value="claude">Claude (khóa API, trả theo lượt dùng)</option>
-              <option value="gemini">Gemini của Google (khóa miễn phí, có giới hạn mỗi ngày)</option>
-              <option value="manual">Không dùng khóa: tự chép lệnh sang AI</option>
+              <option value="manual">Claude.ai (chép lệnh, mở cuộc trò chuyện mới)</option>
+              <option value="claude">Claude tự giảng trong trang (cần khóa API, trả phí)</option>
+              <option value="gemini">Gemini tự giảng trong trang (khóa miễn phí)</option>
             </select>
           </label>
           <label class="f" id="aiKeyWrap">Khóa API
@@ -308,8 +308,8 @@
 'use strict';
 
 /* ================= Cấu hình ================= */
-const APP_VERSION = '3 (09/12/2026)';
-const APP_BUILD = 3;
+const APP_VERSION = '4 (09/12/2026)';
+const APP_BUILD = 4;
 const ONLINE_URL = 'https://teacherdat.github.io/ghi-am-van-ban/thuyet-trinh/';
 const CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 const STORE_KEY = 'thuyettrinh_v1';
@@ -769,7 +769,7 @@ function renderDoc(doc) {
   $('docStats').innerHTML = `<span><b>${doc.paras.length}</b> đoạn</span><span><b>${words.toLocaleString('vi-VN')}</b> chữ</span><span>Nói hết bài khoảng <b>${Math.max(1, Math.round(mins))} phút</b> (ước tính ${SPEAK_WPM[doc.lang]} chữ/phút)</span>`;
   $('docText').innerHTML = doc.paras.map((p) => `<p class="${p.h ? 'h' : ''}">${esc(p.text)}</p>`).join('');
   if (document.activeElement !== $('explain')) $('explain').value = doc.explain || '';
-  $('explainView').innerHTML = doc.explain ? md(doc.explain) : '<p class="muted">Chưa có bài giảng. Bấm "Giảng cả bài".</p>';
+  $('explainView').innerHTML = doc.explain ? md(doc.explain) : (ai.provider === 'manual' ? '<p class="muted">Bấm "Giảng cả bài (mở Claude)": trang chép lệnh và mở Claude ở thẻ mới, thầy chỉ cần Ctrl+V rồi Enter. Muốn lưu bài giảng lại để đọc sau thì bấm "Sửa / dán tay" và dán vào (không bắt buộc).</p>' : '<p class="muted">Chưa có bài giảng. Bấm "Giảng cả bài".</p>');
   $('qaBox').style.display = doc.qa ? 'block' : 'none';
   $('qaView').innerHTML = md(doc.qa || '');
 }
@@ -778,29 +778,46 @@ let explainTimer = null;
 $('explain').oninput = () => { clearTimeout(explainTimer); explainTimer = setTimeout(() => { const d = curDoc(); if (d) { d.explain = $('explain').value; save(); } }, 400); };
 
 const docText = (paras) => paras.map((p) => (p.h ? '## ' : '') + p.text).join('\n');
+function outlineOf(doc) {
+  const hs = doc.paras.filter((p) => p.h).map((p) => '- ' + p.text);
+  return hs.length ? hs.join('\n') : '(bài không có tiêu đề mục)';
+}
+function pronHelp(doc) {
+  return doc.lang === 'english'
+    ? `6. PHÁT ÂM (bài nói bằng tiếng Anh): liệt kê 10–15 từ/cụm dễ đọc sai trong phần này. Mỗi từ ghi: phiên âm IPA, trọng âm (viết HOA âm tiết nhấn, vd: co-HE-sion), và lỗi người Việt hay mắc (bỏ âm cuối, -ed, -s, /θ/ /ð/, nhấn sai). Thêm 2–3 câu dài nhất trong phần, đánh dấu chỗ ngắt hơi bằng "/" và từ cần nhấn bằng chữ HOA.`
+    : `6. PHÁT ÂM: liệt kê các từ dễ đọc sai trong phần này (tên riêng, từ nước ngoài, số liệu, từ có dấu hỏi/ngã, l/n, s/x, tr/ch, âm cuối -n/-ng, -t/-c) và cách đọc đúng. Thêm 2–3 câu dài nhất, đánh dấu chỗ ngắt hơi bằng "/".`;
+}
 function promptExplain(doc, paras, partName) {
-  const scope = partName ? `Đây là ${partName} trong bài thuyết trình “${doc.name}”. Hôm nay tôi chỉ học phần này.` : `Đây là toàn bộ bài thuyết trình “${doc.name}”.`;
-  return `Tôi đang chuẩn bị thuyết trình (bảo vệ) thạc sĩ và cần học thuộc, hiểu thật kỹ bài nói. ${scope}
+  const isPart = !!partName && paras !== doc.paras;
+  const scope = isPart
+    ? `Hôm nay tôi chỉ học **${partName}** của bài thuyết trình “${doc.name}”. Dàn ý cả bài (để bạn biết phần này nằm ở đâu):\n${outlineOf(doc)}`
+    : `Đây là toàn bộ bài thuyết trình “${doc.name}”.`;
+  return `Bạn là giảng viên kèm riêng, giỏi giải thích những thứ khó thành dễ hiểu. Tôi đang học thạc sĩ và phải đứng thuyết trình bài dưới đây trước lớp/hội đồng: tôi cần HIỂU thật kỹ để nói tự nhiên, không đọc vẹt.
+${scope}
 
-Bạn hãy đóng vai giảng viên kèm riêng, giảng cho tôi theo cách dễ hiểu nhất, bằng tiếng Việt:
-1. Ý chính của bài/phần này trong 3–5 câu, lời lẽ đơn giản như giải thích cho người ngoài ngành.
-2. Dàn ý dạng sơ đồ (gạch đầu dòng nhiều cấp) để tôi nhớ thứ tự các ý.
-3. Giải thích từng thuật ngữ chuyên môn hoặc khái niệm khó, kèm ví dụ đời thường.
-4. Mẹo ghi nhớ: câu chuyển ý giữa các đoạn, từ khóa mở đầu mỗi đoạn, cách liên tưởng.
-5. Những từ, cụm từ dễ đọc sai hoặc dễ vấp khi nói (tên riêng, từ nước ngoài, số liệu, từ có dấu hỏi/ngã, l/n, s/x, tr/ch), cách đọc đúng.
-Không viết lại toàn bộ bài. Trình bày rõ ràng, có tiêu đề cho từng mục.
+Hãy đọc kỹ NỘI DUNG ở cuối rồi giảng ngay (không cần hỏi lại tôi), bằng tiếng Việt, giữ nguyên thuật ngữ tiếng Anh gốc trong ngoặc. Viết ngắn gọn, câu đơn giản, có tiêu đề rõ cho từng mục:
 
-NỘI DUNG:
+1. NÓI GỌN: phần này muốn nói gì, trong đúng 2 câu, như giải thích cho người ngoài ngành.
+2. GIẢNG TỪNG ĐOẠN theo đúng thứ tự trong bài. Mỗi đoạn: trích 5–8 chữ đầu để tôi nhận ra đoạn nào → ý chính bằng lời thường → một ví dụ đời thường hoặc ví dụ trong lớp học → đoạn này nối với đoạn trước/sau thế nào.
+3. THUẬT NGỮ: bảng gồm cột Thuật ngữ | Nghĩa đơn giản | Ví dụ ngắn.
+4. SƠ ĐỒ NHỚ: dàn ý nhiều cấp, mỗi ý chỉ 3–6 chữ, kèm TỪ KHÓA mở đầu mỗi đoạn để tôi nhớ thứ tự.
+5. MẸO HỌC THUỘC: chia phần này thành 3–5 "khúc" nhỏ, mỗi khúc một câu chuyển ý dễ nhớ và một hình ảnh liên tưởng.
+${pronHelp(doc)}
+7. TỰ KIỂM TRA: 5 câu hỏi ngắn để tôi tự trả lời; đáp án để riêng ở cuối cùng.
+8. HỘI ĐỒNG CÓ THỂ HỎI: 2–3 câu hỏi về phần này và gợi ý trả lời (gạch đầu dòng).
+
+Không viết lại toàn bộ bài. Cuối cùng, gợi ý tôi nên đọc to khúc nào trước.
+
+===== NỘI DUNG =====
 ${docText(paras)}`;
 }
 function promptQA(doc) {
-  return `Tôi sắp bảo vệ thạc sĩ với bài thuyết trình dưới đây (“${doc.name}”). Bạn hãy đóng vai hội đồng chấm:
-1. Liệt kê 10 câu hỏi hội đồng nhiều khả năng sẽ hỏi (từ dễ đến khó), gồm cả câu hỏi về phương pháp, hạn chế và tính mới.
-2. Với mỗi câu, gợi ý ý trả lời ngắn gọn (3–5 gạch đầu dòng) dựa trên nội dung bài.
-3. Chỉ ra 3 điểm yếu trong bài mà hội đồng có thể bắt bẻ và cách trả lời khéo.
-Trả lời bằng tiếng Việt.
+  return `Bạn đóng vai hội đồng chấm thạc sĩ khó tính nhưng công bằng. Tôi sắp thuyết trình bài dưới đây (“${doc.name}”). Đọc kỹ rồi trả lời ngay bằng tiếng Việt (giữ thuật ngữ tiếng Anh gốc):
+1. 10 câu hỏi hội đồng nhiều khả năng sẽ hỏi, từ dễ đến khó (nội dung, cơ sở lý thuyết, phương pháp, hạn chế, tính mới, áp dụng thực tế).
+2. Mỗi câu: gợi ý trả lời 3–5 gạch đầu dòng, dựa vào nội dung bài, và một câu mở đầu trả lời thật tự nhiên${doc.lang === 'english' ? ' (viết bằng tiếng Anh, vì tôi trả lời bằng tiếng Anh)' : ''}.
+3. 3 điểm yếu trong bài mà hội đồng có thể bắt bẻ, và cách trả lời khéo.
 
-NỘI DUNG:
+===== NỘI DUNG =====
 ${docText(doc.paras)}`;
 }
 async function copyText(t, okMsg) {
@@ -811,8 +828,9 @@ async function copyText(t, okMsg) {
 
 /* ---- Gọi AI trực tiếp (Claude hoặc Gemini) ---- */
 const AI_KEY = STORE_KEY + '_ai';
-let ai = { provider: 'claude', keys: {} };
+let ai = { provider: 'manual', keys: {} };
 try { const x = JSON.parse(localStorage.getItem(AI_KEY) || 'null'); if (x) ai = Object.assign(ai, x); } catch (e) {}
+if (ai.provider !== 'manual' && !ai.keys[ai.provider]) ai.provider = 'manual';
 const CLAUDE_MODEL = 'claude-opus-5-5';
 function saveAI() { try { localStorage.setItem(AI_KEY, JSON.stringify(ai)); } catch (e) {} }
 function renderAI() {
@@ -825,10 +843,10 @@ function renderAI() {
   $('aiSetup').style.display = (p === 'claude' && !k) ? 'block' : 'none';
   $('keyState').textContent = p === 'manual' ? '' : (k ? '✓ đã có khóa' : 'chưa có khóa');
   const man = p === 'manual';
-  $('btnAIAll').textContent = man ? 'Chép lệnh nhờ AI giảng cả bài' : '✨ Giảng cả bài';
-  $('btnAIQA').textContent = man ? 'Chép lệnh: câu hỏi hội đồng' : '✨ Câu hỏi hội đồng có thể hỏi';
+  $('btnAIAll').textContent = man ? '📋 Giảng cả bài (mở Claude)' : '✨ Giảng cả bài';
+  $('btnAIQA').textContent = man ? '📋 Câu hỏi hội đồng (mở Claude)' : '✨ Câu hỏi hội đồng có thể hỏi';
   $('btnAIParts').style.display = man ? 'none' : '';
-  $('btnAIPart').textContent = man ? 'Chép lệnh giảng phần này' : '✨ Giảng phần này';
+  $('btnAIPart').textContent = man ? '📋 Giảng phần này (mở Claude)' : '✨ Giảng phần này';
 }
 $('aiProvider').onchange = () => { ai.provider = $('aiProvider').value; saveAI(); renderAI(); };
 $('btnSaveKey').onclick = () => {
@@ -880,7 +898,11 @@ async function callGemini(prompt, key) {
 }
 let aiBusy = false;
 async function askAI(prompt, label) {
-  if (ai.provider === 'manual') { copyText(prompt, '✓ Đã chép sẵn lệnh ' + label + ' vào bộ nhớ máy (chưa hiện gì là đúng).\nBước tiếp: mở claude.ai (thẻ mới), bấm Ctrl+V rồi Enter. Claude trả lời xong thì chép câu trả lời, quay lại tab 1, bấm "Sửa / dán tay" và dán vào.\nKhông muốn chép tay: chọn "Claude (khóa API)" ở mục Bài giảng, tab 1.'); return null; }
+  if (ai.provider === 'manual') {
+    // chép ngay trong lúc bấm, rồi mở một cuộc trò chuyện Claude mới
+    try { navigator.clipboard.writeText(prompt).catch(() => {}); } catch (e) {}
+    window.open('https://claude.ai/new', '_blank', 'noopener');
+    copyText(prompt, '✓ Đã chép lệnh ' + label + ' và mở Claude ở thẻ mới.\nỞ thẻ Claude: bấm vào ô chat, Ctrl+V rồi Enter. Mỗi lần bấm là một cuộc trò chuyện mới.\n(Nếu thẻ Claude không tự mở: vào claude.ai/new rồi dán.)'); return null; }
   const key = ai.keys[ai.provider];
   if (!key) { setTab('doc'); renderAI(); showMsg('Chưa có khóa API. Làm theo phần "Cài một lần" ở mục Bài giảng rồi bấm lại.', 'err'); $('aiKey').focus(); return null; }
   if (aiBusy) { showMsg('AI đang giảng phần trước, đợi chút nhé.', 'info'); return null; }
@@ -993,7 +1015,7 @@ function renderPlan(doc) {
       const p = pl.parts[d.learn], b = bestFor(doc, p.id);
       what = `<b>${p.name}</b> (${p.words} chữ ≈ ${Math.max(1, Math.round(p.words / SPEAK_WPM[doc.lang] * 10) / 10)} phút nói)<br><span class="muted">${esc(p.preview)}</span>` + (d.review != null ? `<br><span class="muted">+ ôn ${pl.parts[d.review].name}</span>` : '');
       res = badge(b ? b.score : null);
-      btn = `<button class="small" data-go="${p.id}">Luyện</button> <button class="small" data-prompt="${d.learn}">${doc.partExplain && doc.partExplain[partKey(p)] ? '📘 Xem bài giảng' : (ai.provider === 'manual' ? 'Chép lệnh giảng' : '✨ Giảng')}</button>`;
+      btn = `<button class="small" data-go="${p.id}">Luyện</button> <button class="small" data-prompt="${d.learn}">${doc.partExplain && doc.partExplain[partKey(p)] ? '📘 Xem bài giảng' : (ai.provider === 'manual' ? '📋 Giảng (mở Claude)' : '✨ Giảng')}</button>`;
     }
     return `<tr class="${d.date === today ? 'today' : ''}"><td>${viDate(d.date)}${d.date === today ? '<br><b>Hôm nay</b>' : ''}</td><td>${what}</td><td class="muted" style="font-size:14px">${dayBreakdown(pl.minutes, d)}</td><td>${res}</td><td style="white-space:nowrap">${btn}</td></tr>`;
   }).join('');
