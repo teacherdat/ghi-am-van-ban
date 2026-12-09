@@ -91,6 +91,18 @@
   .lecture h3,.lecture h4{margin:14px 0 6px}
   .lecture ul,.lecture ol{margin:4px 0 8px;padding-left:22px}
   .lecture p{margin:0 0 8px}
+  .modal{position:fixed;inset:0;background:rgba(20,22,25,.45);z-index:40;display:flex;align-items:center;justify-content:center;padding:18px}
+  .mbox{background:#fff;border-radius:14px;width:min(920px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .mhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);font-size:17px}
+  .mbody{overflow:auto;padding:16px 22px 26px}
+  .lecture table.mdt{border-collapse:collapse;width:100%;margin:8px 0 14px;font-size:15px}
+  .lecture table.mdt th,.lecture table.mdt td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  .lecture table.mdt th{background:var(--soft)}
+  .lecture .tblwrap{overflow-x:auto}
+  .lecture blockquote{margin:6px 0;padding:6px 12px;border-left:4px solid var(--accent);background:#f6faf8}
+  .lecture h2{font-size:20px;margin:18px 0 6px}
+  .lecture li{margin:2px 0}
+  .lecture pre.code{background:#f4f3ef;padding:10px;border-radius:8px;white-space:pre-wrap}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   @media (max-width:760px){.grid2{grid-template-columns:1fr}}
 </style>
@@ -163,14 +175,15 @@
         <div class="controls">
           <button class="primary" id="btnAIAll">📋 Giảng cả bài (mở Claude)</button>
           <button id="btnAIQA">📋 Câu hỏi hội đồng (mở Claude)</button>
-                    <span class="spacer"></span>
-          <button class="small" id="btnEditExplain">Sửa / dán tay</button>
+                  </div>
+        <div class="controls">
+          <button id="btnLecAll"></button>
+          <button id="btnLecQA"></button>
         </div>
         <div class="progress" id="aiProgress"><div class="bar"><i id="aiBar"></i></div><div class="txt" id="aiTxt"></div></div>
         <div class="lecture" id="explainView"></div>
-        <textarea id="explain" placeholder="Bài giảng sẽ hiện ở đây…" style="margin-top:12px;min-height:220px;display:none"></textarea>
         <div id="qaBox" style="display:none"><h3>Câu hỏi hội đồng có thể hỏi</h3><div class="lecture" id="qaView"></div></div>
-        <p class="note">Mỗi phần học có bài giảng riêng, xem ở tab "Luyện & trả bài" ngay trên nội dung cần nói.</p>
+        <p class="note">Mỗi phần học cũng có nút giảng và nút dán bài giảng riêng ở tab "Kế hoạch học". Bài giảng đã dán xem lại ở tab "Luyện & trả bài", ngay trên nội dung cần nói.</p>
       </div>
     </div>
   </section>
@@ -219,7 +232,7 @@
         </label>
         <label class="chk" style="padding-bottom:9px"><input type="checkbox" id="hideText"> Che chữ (trả bài thuộc lòng)</label>
       </div>
-      <details id="partLecture" style="margin-top:12px"><summary>📘 Bài giảng phần này</summary><div class="controls" style="margin-top:8px"><button class="small" id="btnAIPart">📋 Giảng phần này (mở Claude)</button></div><div class="lecture" id="partLectureView"></div></details>
+      <details id="partLecture" style="margin-top:12px"><summary>📘 Bài giảng phần này</summary><div class="controls" style="margin-top:8px"><button class="small" id="btnAIPart">📋 Giảng phần này (mở Claude)</button><button class="small" id="btnLecPart"></button></div><div class="lecture" id="partLectureView"></div></details>
       <h3>Nội dung cần nói</h3>
       <div class="target" id="target"></div>
       <div class="controls">
@@ -280,13 +293,32 @@
   </section>
 </div>
 
+<div id="lecModal" class="modal" style="display:none">
+  <div class="mbox">
+    <div class="mhead"><b id="lecTitle"></b><span class="spacer"></span>
+      <button class="small" id="lecPrint" title="In hoặc lưu ra PDF">In / lưu PDF</button>
+      <button class="small" id="lecEdit">Dán lại / sửa</button>
+      <button class="small" id="lecDel">Xóa</button>
+      <button class="small" id="lecClose">Đóng ✕</button>
+    </div>
+    <div class="mbody" id="lecBody">
+      <div id="lecPaste">
+        <p style="margin-top:0">Ở thẻ Claude, bấm nút <b>Copy</b> (biểu tượng 2 tờ giấy) ngay dưới câu trả lời. Quay lại đây, bấm <b>Dán từ bộ nhớ</b>, hoặc bấm vào ô trắng rồi <b>Ctrl+V</b>. Trang tự lưu và trình bày lại cho dễ đọc.</p>
+        <div class="controls" style="margin:0 0 10px"><button class="primary" id="lecClip">📥 Dán từ bộ nhớ</button><button id="lecSave">Lưu</button></div>
+        <textarea id="lecText" style="min-height:45vh" placeholder="Bấm vào đây rồi Ctrl+V…"></textarea>
+      </div>
+      <div class="lecture" id="lecView"></div>
+    </div>
+  </div>
+</div>
+
 <script>
 (() => {
 'use strict';
 
 /* ================= Cấu hình ================= */
-const APP_VERSION = '5 (09/12/2026)';
-const APP_BUILD = 5;
+const APP_VERSION = '6 (09/12/2026)';
+const APP_BUILD = 6;
 const ONLINE_URL = 'https://teacherdat.github.io/ghi-am-van-ban/thuyet-trinh/';
 const CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 const STORE_KEY = 'thuyettrinh_v1';
@@ -745,14 +777,14 @@ function renderDoc(doc) {
   const mins = words / SPEAK_WPM[doc.lang];
   $('docStats').innerHTML = `<span><b>${doc.paras.length}</b> đoạn</span><span><b>${words.toLocaleString('vi-VN')}</b> chữ</span><span>Nói hết bài khoảng <b>${Math.max(1, Math.round(mins))} phút</b> (ước tính ${SPEAK_WPM[doc.lang]} chữ/phút)</span>`;
   $('docText').innerHTML = doc.paras.map((p) => `<p class="${p.h ? 'h' : ''}">${esc(p.text)}</p>`).join('');
-  if (document.activeElement !== $('explain')) $('explain').value = doc.explain || '';
-  $('explainView').innerHTML = doc.explain ? md(doc.explain) : '<p class="muted">Muốn lưu bài giảng của Claude lại để đọc sau thì bấm "Sửa / dán tay" và dán vào (không bắt buộc).</p>';
+  $('btnLecAll').textContent = doc.explain ? '📘 Xem bài giảng cả bài' : '📥 Dán bài giảng cả bài';
+  $('btnLecQA').textContent = doc.qa ? '📘 Xem câu hỏi hội đồng' : '📥 Dán câu hỏi hội đồng';
+  $('explainView').innerHTML = doc.explain ? md(doc.explain) : '<p class="muted">Claude giảng xong thì bấm Copy dưới câu trả lời, rồi bấm "📥 Dán bài giảng" ở đây để lưu lại đọc sau.</p>';
   $('qaBox').style.display = doc.qa ? 'block' : 'none';
   $('qaView').innerHTML = md(doc.qa || '');
 }
 $('docLang').onchange = () => { const d = curDoc(); if (!d) return; d.lang = $('docLang').value; save(); renderAll(); };
-let explainTimer = null;
-$('explain').oninput = () => { clearTimeout(explainTimer); explainTimer = setTimeout(() => { const d = curDoc(); if (d) { d.explain = $('explain').value; save(); } }, 400); };
+
 
 const docText = (paras) => paras.map((p) => (p.h ? '## ' : '') + p.text).join('\n');
 function outlineOf(doc) {
@@ -811,25 +843,102 @@ function askAI(prompt, label) {
   copyText(prompt, '✓ Đã chép lệnh ' + label + ' và mở Claude ở thẻ mới.\nỞ thẻ Claude: bấm vào ô chat, Ctrl+V rồi Enter. Mỗi lần bấm là một cuộc trò chuyện mới.\n(Nếu thẻ Claude không tự mở: vào claude.ai/new rồi dán.)');
   return null;
 }
-// Hiển thị markdown đơn giản (tiêu đề, gạch đầu dòng, in đậm)
+// Hiển thị markdown (tiêu đề, danh sách nhiều cấp, bảng, trích dẫn, in đậm) — đủ cho câu trả lời chép từ Claude
 function md(t) {
-  const lines = String(t || '').split(/\r?\n/), out = [];
-  let list = null;
-  const inline = (x) => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, '$1<i>$2</i>').replace(/`([^`]+)`/g, '<span class="kbd">$1</span>');
-  const close = () => { if (list) { out.push('</' + list + '>'); list = null; } };
-  for (const raw of lines) {
-    const l = raw.replace(/\s+$/, '');
+  const lines = String(t || '').replace(/\r/g, '').split('\n'), out = [];
+  const inline = (x) => esc(x)
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/__(.+?)__/g, '<b>$1</b>')
+    .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<i>$2</i>')
+    .replace(/`([^`]+)`/g, '<span class="kbd">$1</span>');
+  const stack = [];   // [{type, indent}]
+  const closeLists = (toIndent) => { while (stack.length && stack[stack.length - 1].indent >= toIndent) out.push('</li></' + stack.pop().type + '>'); };
+  let i = 0, inCode = false;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^\s*```/.test(l)) { closeLists(0); out.push(inCode ? '</pre>' : '<pre class="code">'); inCode = !inCode; i++; continue; }
+    if (inCode) { out.push(esc(l) + '\n'); i++; continue; }
     let m;
-    if (!l.trim()) { close(); continue; }
-    if ((m = l.match(/^#{1,6}\s+(.*)/))) { close(); out.push('<h3>' + inline(m[1]) + '</h3>'); continue; }
-    if ((m = l.match(/^\s*[-*•]\s+(.*)/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + inline(m[1]) + '</li>'); continue; }
-    if ((m = l.match(/^\s*\d+[.)]\s+(.*)/))) { if (list !== 'ol') { close(); out.push('<ol>'); list = 'ol'; } out.push('<li>' + inline(m[1]) + '</li>'); continue; }
-    if (/^\s*(---|\*\*\*)\s*$/.test(l)) { close(); out.push('<hr>'); continue; }
-    close(); out.push('<p>' + inline(l) + '</p>');
+    if (!l.trim()) { i++; continue; }
+    // bảng
+    if (/^\s*\|.*\|\s*$/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
+      closeLists(0);
+      const cells = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      let h = '<div class="tblwrap"><table class="mdt"><thead><tr>' + cells(l).map((c) => '<th>' + inline(c) + '</th>').join('') + '</tr></thead><tbody>';
+      i += 2;
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) { h += '<tr>' + cells(lines[i]).map((c) => '<td>' + inline(c) + '</td>').join('') + '</tr>'; i++; }
+      out.push(h + '</tbody></table></div>'); continue;
+    }
+    if ((m = l.match(/^(#{1,6})\s+(.*)/))) { closeLists(0); const lv = Math.min(4, m[1].length + 1); out.push('<h' + lv + '>' + inline(m[2].replace(/#+\s*$/, '')) + '</h' + lv + '>'); i++; continue; }
+    if (/^\s*(---+|\*\*\*+|___+)\s*$/.test(l)) { closeLists(0); out.push('<hr>'); i++; continue; }
+    if ((m = l.match(/^\s*>\s?(.*)/))) { closeLists(0); out.push('<blockquote>' + inline(m[1]) + '</blockquote>'); i++; continue; }
+    if ((m = l.match(/^(\s*)([-*•+]|\d+[.)])\s+(.*)/))) {
+      const ind = m[1].replace(/\t/g, '    ').length, type = /\d/.test(m[2]) ? 'ol' : 'ul';
+      const top = stack[stack.length - 1];
+      if (!top || ind > top.indent) { out.push('<' + type + '><li>'); stack.push({ type, indent: ind }); }
+      else {
+        closeLists(ind + 1);
+        const t2 = stack[stack.length - 1];
+        if (t2 && t2.type !== type && t2.indent === ind) { out.push('</li></' + stack.pop().type + '><' + type + '><li>'); stack.push({ type, indent: ind }); }
+        else if (t2) out.push('</li><li>');
+        else { out.push('<' + type + '><li>'); stack.push({ type, indent: ind }); }
+      }
+      out.push(inline(m[3])); i++; continue;
+    }
+    if (stack.length && /^\s{2,}\S/.test(l)) { out.push('<br>' + inline(l.trim())); i++; continue; }
+    closeLists(0); out.push('<p>' + inline(l.trim()) + '</p>'); i++;
   }
-  close();
+  closeLists(0); if (inCode) out.push('</pre>');
   return out.join('');
 }
+
+/* ---- Hộp xem / dán bài giảng ---- */
+let lec = null;   // {get, set, title}
+function openLecture(title, get, set) {
+  lec = { title, get, set };
+  $('lecTitle').textContent = title;
+  const t = get();
+  $('lecText').value = t || '';
+  showLecMode(t ? 'view' : 'paste');
+  $('lecModal').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  if (!t) setTimeout(() => $('lecText').focus(), 50);
+}
+function showLecMode(mode) {
+  const t = lec.get();
+  $('lecView').innerHTML = t ? md(t) : '';
+  $('lecView').style.display = mode === 'view' ? 'block' : 'none';
+  $('lecPaste').style.display = mode === 'view' ? 'none' : 'block';
+  $('lecEdit').style.display = $('lecDel').style.display = $('lecPrint').style.display = mode === 'view' ? '' : 'none';
+  $('lecSave').style.display = mode === 'view' ? 'none' : '';
+  $('lecBody').scrollTop = 0;
+}
+function closeLecture() { $('lecModal').style.display = 'none'; document.body.style.overflow = ''; lec = null; renderAll(); }
+function saveLecture(text) {
+  text = String(text || '').trim();
+  if (!text) return showMsg('Ô đang trống. Ở thẻ Claude bấm nút Copy (biểu tượng 2 tờ giấy) dưới câu trả lời, rồi quay lại dán vào đây.', 'err');
+  lec.set(text); save(); showLecMode('view'); showMsg('Đã lưu bài giảng. Lần sau bấm "📘 Xem bài giảng" để đọc lại.', 'info');
+}
+$('lecClose').onclick = closeLecture;
+$('lecModal').onclick = (e) => { if (e.target === $('lecModal')) closeLecture(); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && lec) closeLecture(); });
+$('lecText').addEventListener('paste', () => setTimeout(() => { if ($('lecText').value.trim().length > 40 && !lec.get()) saveLecture($('lecText').value); }, 30));
+$('lecSave').onclick = () => saveLecture($('lecText').value);
+$('lecClip').onclick = async () => {
+  try { const t = await navigator.clipboard.readText(); if (!t.trim()) throw new Error('trống'); $('lecText').value = t; saveLecture(t); }
+  catch (e) { $('lecText').focus(); showMsg('Trình duyệt không cho đọc bộ nhớ. Bấm vào ô trắng rồi bấm Ctrl+V.', 'info'); }
+};
+$('lecEdit').onclick = () => { $('lecText').value = lec.get() || ''; showLecMode('paste'); };
+$('lecDel').onclick = () => { if (!confirm('Xóa bài giảng này?')) return; lec.set(''); save(); $('lecText').value = ''; showLecMode('paste'); };
+$('lecPrint').onclick = () => {
+  const w = window.open('', '_blank');
+  if (!w) return;
+  w.document.write('<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>' + esc(lec.title) + '</title><style>body{font:16px/1.6 "Segoe UI",Arial,sans-serif;max-width:800px;margin:30px auto;padding:0 20px}' + LEC_CSS + '</style></head><body><h1>' + esc(lec.title) + '</h1>' + md(lec.get()) + '<script>print()<\/script></body></html>');
+  w.document.close();
+};
+const LEC_CSS = 'table.mdt{border-collapse:collapse;width:100%;margin:8px 0 14px;font-size:15px}table.mdt th,table.mdt td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}table.mdt th{background:#eef4f1}blockquote{margin:6px 0;padding:6px 12px;border-left:4px solid #1d6b5a;background:#f6faf8}h2,h3,h4{margin:18px 0 6px}ul,ol{margin:4px 0 8px;padding-left:24px}li{margin:2px 0}pre.code{background:#f4f3ef;padding:10px;border-radius:8px;white-space:pre-wrap}';
+function docLecture(d, field, title) { openLecture(title, () => d[field] || '', (t) => { d[field] = t; }); }
+function partLecture(d, p) { d.partExplain = d.partExplain || {}; const k = partKey(p); openLecture('Bài giảng ' + p.name + ' · ' + d.name, () => d.partExplain[k] || '', (t) => { if (t) d.partExplain[k] = t; else delete d.partExplain[k]; }); }
+
 $('btnAIAll').onclick = () => { const d = curDoc(); if (d) askAI(promptExplain(d, d.paras), 'giảng cả bài'); };
 $('btnAIQA').onclick = () => { const d = curDoc(); if (d) askAI(promptQA(d), 'câu hỏi hội đồng'); };
 // khóa theo nội dung, để chia bài lại phần không đổi vẫn giữ bài giảng đã dán
@@ -839,13 +948,9 @@ $('btnAIPart').onclick = () => {
   const part = findPart(d, selectedPart);
   askAI(part.id === 'all' ? promptExplain(d, d.paras) : promptExplain(d, part.paras, part.name), 'giảng ' + part.name);
 };
-$('btnEditExplain').onclick = () => {
-  const on = $('explain').style.display === 'none';
-  $('explain').style.display = on ? 'block' : 'none';
-  $('explainView').style.display = on ? 'none' : 'block';
-  $('btnEditExplain').textContent = on ? 'Xong' : 'Sửa / dán tay';
-  if (!on) renderAll();
-};
+$('btnLecAll').onclick = () => { const d = curDoc(); if (d) docLecture(d, 'explain', 'Bài giảng cả bài · ' + d.name); };
+$('btnLecQA').onclick = () => { const d = curDoc(); if (d) docLecture(d, 'qa', 'Câu hỏi hội đồng · ' + d.name); };
+$('btnLecPart').onclick = () => { const d = curDoc(); if (!d) return; const p = findPart(d, selectedPart); if (p.id === 'all') docLecture(d, 'explain', 'Bài giảng cả bài · ' + d.name); else partLecture(d, p); };
 
 /* ---- Tab 2: kế hoạch ---- */
 $('startDate').value = isoDate(new Date());
@@ -884,19 +989,20 @@ function renderPlan(doc) {
   const full = bestFor(doc, 'all');
   $('planBody').innerHTML = pl.days.map((d, i) => {
     let what, res, btn;
-    if (d.full) { what = '<b>Ôn & trả bài toàn bộ</b>'; res = badge(full ? full.score : null); btn = `<button class="small" data-go="all">Trả bài</button>`; }
+    if (d.full) { what = '<b>Ôn & trả bài toàn bộ</b>'; res = badge(full ? full.score : null); btn = `<button class="small" data-go="all">Trả bài</button> <button class="small" data-lec="all">${doc.explain ? '📘 Xem bài giảng' : '📥 Dán bài giảng'}</button>`; }
     else {
       const p = pl.parts[d.learn], b = bestFor(doc, p.id);
       what = `<b>${p.name}</b> (${p.words} chữ ≈ ${Math.max(1, Math.round(p.words / SPEAK_WPM[doc.lang] * 10) / 10)} phút nói)<br><span class="muted">${esc(p.preview)}</span>` + (d.review != null ? `<br><span class="muted">+ ôn ${pl.parts[d.review].name}</span>` : '');
       res = badge(b ? b.score : null);
-      btn = `<button class="small" data-go="${p.id}">Luyện</button> <button class="small" data-prompt="${d.learn}">📋 Giảng (mở Claude)</button>`;
+      btn = `<button class="small" data-go="${p.id}">Luyện</button> <button class="small" data-prompt="${d.learn}">📋 Giảng (mở Claude)</button> <button class="small" data-lec="${d.learn}">${doc.partExplain && doc.partExplain[partKey(p)] ? '📘 Xem bài giảng' : '📥 Dán bài giảng'}</button>`;
     }
     return `<tr class="${d.date === today ? 'today' : ''}"><td>${viDate(d.date)}${d.date === today ? '<br><b>Hôm nay</b>' : ''}</td><td>${what}</td><td class="muted" style="font-size:14px">${dayBreakdown(pl.minutes, d)}</td><td>${res}</td><td style="white-space:nowrap">${btn}</td></tr>`;
   }).join('');
 }
 $('planBody').onclick = (e) => {
   const d = curDoc(); if (!d || !d.plan) return;
-  const go = e.target.closest('[data-go]'), pr = e.target.closest('[data-prompt]');
+  const go = e.target.closest('[data-go]'), pr = e.target.closest('[data-prompt]'), lb = e.target.closest('[data-lec]');
+  if (lb) { if (lb.dataset.lec === 'all') docLecture(d, 'explain', 'Bài giảng cả bài · ' + d.name); else partLecture(d, d.plan.parts[+lb.dataset.lec]); return; }
   if (go) { selectedPart = go.dataset.go; setTab('practice'); }
   if (pr) { const p = d.plan.parts[+pr.dataset.prompt]; askAI(promptExplain(d, p.paras, p.name), 'giảng ' + p.name); }
 };
@@ -929,6 +1035,8 @@ function renderPractice(doc) {
   sel.value = selectedPart;
   const part = findPart(doc, selectedPart);
   const lec = part.id === 'all' ? doc.explain : (doc.partExplain && doc.partExplain[partKey(part)]);
+  $('btnLecPart').textContent = lec ? '📘 Mở to / sửa' : '📥 Dán bài giảng';
+  if (lec) $('partLecture').open = true;
   $('partLectureView').innerHTML = lec ? md(lec) : '<p class="muted">Bấm nút trên: Claude mở ở thẻ mới, Ctrl+V rồi Enter.</p>';
   $('target').innerHTML = part.paras.map((p) => `<p${p.h ? ' style="font-weight:700"' : ''}>${esc(p.text)}</p>`).join('');
   fillModels(doc.lang);
