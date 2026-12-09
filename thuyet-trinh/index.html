@@ -103,6 +103,8 @@
   .lecture h2{font-size:20px;margin:18px 0 6px}
   .lecture li{margin:2px 0}
   .lecture pre.code{background:#f4f3ef;padding:10px;border-radius:8px;white-space:pre-wrap}
+  td.acts{min-width:190px}
+  td.acts button{display:block;width:100%;margin:0 0 6px;text-align:left;white-space:nowrap}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   @media (max-width:760px){.grid2{grid-template-columns:1fr}}
 </style>
@@ -317,8 +319,8 @@
 'use strict';
 
 /* ================= Cấu hình ================= */
-const APP_VERSION = '6 (09/12/2026)';
-const APP_BUILD = 6;
+const APP_VERSION = '7 (09/12/2026)';
+const APP_BUILD = 7;
 const ONLINE_URL = 'https://teacherdat.github.io/ghi-am-van-ban/thuyet-trinh/';
 const CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 const STORE_KEY = 'thuyettrinh_v1';
@@ -996,7 +998,7 @@ function renderPlan(doc) {
       res = badge(b ? b.score : null);
       btn = `<button class="small" data-go="${p.id}">Luyện</button> <button class="small" data-prompt="${d.learn}">📋 Giảng (mở Claude)</button> <button class="small" data-lec="${d.learn}">${doc.partExplain && doc.partExplain[partKey(p)] ? '📘 Xem bài giảng' : '📥 Dán bài giảng'}</button>`;
     }
-    return `<tr class="${d.date === today ? 'today' : ''}"><td>${viDate(d.date)}${d.date === today ? '<br><b>Hôm nay</b>' : ''}</td><td>${what}</td><td class="muted" style="font-size:14px">${dayBreakdown(pl.minutes, d)}</td><td>${res}</td><td style="white-space:nowrap">${btn}</td></tr>`;
+    return `<tr class="${d.date === today ? 'today' : ''}"><td>${viDate(d.date)}${d.date === today ? '<br><b>Hôm nay</b>' : ''}</td><td>${what}</td><td class="muted" style="font-size:14px">${dayBreakdown(pl.minutes, d)}</td><td>${res}</td><td class="acts">${btn}</td></tr>`;
   }).join('');
 }
 $('planBody').onclick = (e) => {
