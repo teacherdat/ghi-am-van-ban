@@ -105,6 +105,15 @@
   .lecture pre.code{background:#f4f3ef;padding:10px;border-radius:8px;white-space:pre-wrap}
   td.acts{min-width:190px}
   td.acts button{display:block;width:100%;margin:0 0 6px;text-align:left;white-space:nowrap}
+  .seg2{display:flex;gap:0;margin:16px 0 14px;border:1px solid var(--line);border-radius:12px;overflow:hidden;width:fit-content}
+  .seg2 button{border:0;border-radius:0;padding:11px 22px;font-size:16px;background:#fff}
+  .seg2 button+button{border-left:1px solid var(--line)}
+  .seg2 button.on{background:var(--accent);color:#fff}
+  .memtext{font-size:20px;line-height:1.9;background:#fcfcfa;border:1px solid var(--line);border-radius:10px;padding:14px 20px}
+  .memtext p{margin:0 0 14px}
+  .memtext .h{font-weight:700;color:var(--accent)}
+  .memtext .sn{display:inline-block;min-width:30px;font-size:13px;color:var(--muted);font-weight:600}
+  .memtext .sent{display:block}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   @media (max-width:760px){.grid2{grid-template-columns:1fr}}
 </style>
@@ -133,8 +142,9 @@
   <div class="tabs" id="tabs">
     <button data-tab="doc" class="on">1. Tài liệu & bài giảng</button>
     <button data-tab="plan">2. Kế hoạch học</button>
-    <button data-tab="practice">3. Luyện & trả bài</button>
-    <button data-tab="history">4. Kết quả & file Word</button>
+    <button data-tab="learn">3. Học hôm nay</button>
+    <button data-tab="practice">4. Luyện & trả bài</button>
+    <button data-tab="history">5. Kết quả & file Word</button>
   </div>
 
   <!-- 1. TÀI LIỆU -->
@@ -222,7 +232,36 @@
     </div>
   </section>
 
-  <!-- 3. LUYỆN -->
+  <!-- 3. HỌC HÔM NAY -->
+  <section class="pane" id="pane-learn">
+    <div class="card">
+      <div class="row" style="align-items:flex-end">
+        <label class="f">Nội dung học
+          <select id="learnSel" style="min-width:300px"></select>
+        </label>
+        <span class="muted" id="learnInfo" style="padding-bottom:9px"></span>
+        <span class="spacer"></span>
+        <button id="btnLearnToPractice">🎤 Trả bài phần này</button>
+      </div>
+      <div class="seg2">
+        <button id="segLec" class="on">📘 Bài giảng</button>
+        <button id="segMem">📖 Nội dung học thuộc</button>
+      </div>
+      <div id="learnLec">
+        <div class="controls" style="margin-top:0">
+          <button class="small" id="btnLearnAsk">📋 Giảng (mở Claude)</button>
+          <button class="small" id="btnLearnPaste"></button>
+        </div>
+        <div class="lecture" id="learnLecView"></div>
+      </div>
+      <div id="learnMem" style="display:none">
+        <label class="chk" style="margin-bottom:10px;font-size:14px"><input type="checkbox" id="memSplit" checked> Tách từng câu cho dễ thuộc</label>
+        <div class="memtext" id="learnMemView"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. LUYỆN -->
   <section class="pane" id="pane-practice">
     <div class="card">
       <div class="row">
@@ -319,8 +358,8 @@
 'use strict';
 
 /* ================= Cấu hình ================= */
-const APP_VERSION = '7 (09/12/2026)';
-const APP_BUILD = 7;
+const APP_VERSION = '8 (09/12/2026)';
+const APP_BUILD = 8;
 const ONLINE_URL = 'https://teacherdat.github.io/ghi-am-van-ban/thuyet-trinh/';
 const CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 const STORE_KEY = 'thuyettrinh_v1';
@@ -731,7 +770,7 @@ function renderAll() {
   if (db.cur) sel.value = db.cur;
   const doc = curDoc();
   $('btnRenameDoc').disabled = $('btnDelDoc').disabled = !doc;
-  renderDoc(doc); renderPlan(doc); renderPractice(doc); renderHistory(doc);
+  renderDoc(doc); renderPlan(doc); renderLearn(doc); renderPractice(doc); renderHistory(doc);
 }
 $('docSel').onchange = () => { db.cur = $('docSel').value || null; save(); lastResult = null; renderAll(); };
 $('btnNewDoc').onclick = () => { db.cur = null; save(); setTab('doc'); $('newName').focus(); };
@@ -991,12 +1030,12 @@ function renderPlan(doc) {
   const full = bestFor(doc, 'all');
   $('planBody').innerHTML = pl.days.map((d, i) => {
     let what, res, btn;
-    if (d.full) { what = '<b>Ôn & trả bài toàn bộ</b>'; res = badge(full ? full.score : null); btn = `<button class="small" data-go="all">Trả bài</button> <button class="small" data-lec="all">${doc.explain ? '📘 Xem bài giảng' : '📥 Dán bài giảng'}</button>`; }
+    if (d.full) { what = '<b>Ôn & trả bài toàn bộ</b>'; res = badge(full ? full.score : null); btn = `<button class="small" data-go="all">Trả bài</button> <button class="small" data-lec="all">${doc.explain ? '📘 Xem bài giảng' : '📥 Dán bài giảng'}</button> <button class="small" data-learn="all">📖 Học</button>`; }
     else {
       const p = pl.parts[d.learn], b = bestFor(doc, p.id);
       what = `<b>${p.name}</b> (${p.words} chữ ≈ ${Math.max(1, Math.round(p.words / SPEAK_WPM[doc.lang] * 10) / 10)} phút nói)<br><span class="muted">${esc(p.preview)}</span>` + (d.review != null ? `<br><span class="muted">+ ôn ${pl.parts[d.review].name}</span>` : '');
       res = badge(b ? b.score : null);
-      btn = `<button class="small" data-go="${p.id}">Luyện</button> <button class="small" data-prompt="${d.learn}">📋 Giảng (mở Claude)</button> <button class="small" data-lec="${d.learn}">${doc.partExplain && doc.partExplain[partKey(p)] ? '📘 Xem bài giảng' : '📥 Dán bài giảng'}</button>`;
+      btn = `<button class="small" data-go="${p.id}">Luyện</button> <button class="small" data-prompt="${d.learn}">📋 Giảng (mở Claude)</button> <button class="small" data-lec="${d.learn}">${doc.partExplain && doc.partExplain[partKey(p)] ? '📘 Xem bài giảng' : '📥 Dán bài giảng'}</button> <button class="small" data-learn="${p.id}">📖 Học</button>`;
     }
     return `<tr class="${d.date === today ? 'today' : ''}"><td>${viDate(d.date)}${d.date === today ? '<br><b>Hôm nay</b>' : ''}</td><td>${what}</td><td class="muted" style="font-size:14px">${dayBreakdown(pl.minutes, d)}</td><td>${res}</td><td class="acts">${btn}</td></tr>`;
   }).join('');
@@ -1004,12 +1043,59 @@ function renderPlan(doc) {
 $('planBody').onclick = (e) => {
   const d = curDoc(); if (!d || !d.plan) return;
   const go = e.target.closest('[data-go]'), pr = e.target.closest('[data-prompt]'), lb = e.target.closest('[data-lec]');
+  const le = e.target.closest('[data-learn]');
+  if (le) { learnPart = le.dataset.learn; setTab('learn'); return; }
   if (lb) { if (lb.dataset.lec === 'all') docLecture(d, 'explain', 'Bài giảng cả bài · ' + d.name); else partLecture(d, d.plan.parts[+lb.dataset.lec]); return; }
   if (go) { selectedPart = go.dataset.go; setTab('practice'); }
   if (pr) { const p = d.plan.parts[+pr.dataset.prompt]; askAI(promptExplain(d, p.paras, p.name), 'giảng ' + p.name); }
 };
 
-/* ---- Tab 3: luyện ---- */
+/* ---- Tab 3: học hôm nay ---- */
+let learnPart = null, learnSeg = 'lec';
+function todayPartId(doc) {
+  const pl = doc.plan, today = isoDate(new Date());
+  const d = pl && pl.days.find((x) => x.date === today);
+  return d ? (d.full ? 'all' : pl.parts[d.learn].id) : (pl ? pl.parts[0].id : 'all');
+}
+function lectureOf(doc, part) { return part.id === 'all' ? doc.explain : (doc.partExplain && doc.partExplain[partKey(part)]); }
+function renderLearn(doc) {
+  const sel = $('learnSel'); sel.innerHTML = '';
+  if (!doc) { $('learnLecView').innerHTML = $('learnMemView').innerHTML = '<p class="muted">Hãy đưa bài thuyết trình vào trước (tab 1).</p>'; return; }
+  if (!learnPart || !findPart(doc, learnPart)) learnPart = todayPartId(doc);
+  const pl = doc.plan, today = isoDate(new Date());
+  for (const p of partsOf(doc)) {
+    const day = pl && pl.days.find((x) => (p.id === 'all' ? x.full : !x.full && pl.parts[x.learn].id === p.id));
+    const o = document.createElement('option'); o.value = p.id;
+    o.textContent = p.name + (day ? ' · ' + viDate(day.date) + (day.date === today ? ' (hôm nay)' : '') : '');
+    sel.appendChild(o);
+  }
+  sel.value = learnPart;
+  const part = findPart(doc, learnPart);
+  const words = part.paras.reduce((a, x) => a + countWords(x.text), 0);
+  $('learnInfo').textContent = words + ' chữ ≈ ' + Math.max(1, Math.round(words / SPEAK_WPM[doc.lang] * 10) / 10) + ' phút nói';
+  const L = lectureOf(doc, part);
+  $('btnLearnPaste').textContent = L ? 'Dán lại / sửa bài giảng' : '📥 Dán bài giảng';
+  $('learnLecView').innerHTML = L ? md(L) : '<p class="muted">Chưa có bài giảng cho ' + esc(part.name) + '. Bấm "📋 Giảng (mở Claude)", Ctrl+V rồi Enter ở thẻ Claude. Claude giảng xong thì bấm Copy dưới câu trả lời, quay lại bấm "📥 Dán bài giảng".</p>';
+  const split = $('memSplit').checked;
+  let n = 0;
+  $('learnMemView').innerHTML = part.paras.map((p) => {
+    if (p.h) return '<p class="h">' + esc(p.text) + '</p>';
+    if (!split) return '<p>' + esc(p.text) + '</p>';
+    return '<p>' + splitSentences(p.text).map((x) => '<span class="sent"><span class="sn">' + (++n) + '.</span>' + esc(x) + '</span>').join('') + '</p>';
+  }).join('');
+  $('segLec').classList.toggle('on', learnSeg === 'lec'); $('segMem').classList.toggle('on', learnSeg === 'mem');
+  $('learnLec').style.display = learnSeg === 'lec' ? 'block' : 'none';
+  $('learnMem').style.display = learnSeg === 'mem' ? 'block' : 'none';
+}
+$('learnSel').onchange = () => { learnPart = $('learnSel').value; renderAll(); };
+$('segLec').onclick = () => { learnSeg = 'lec'; renderAll(); };
+$('segMem').onclick = () => { learnSeg = 'mem'; renderAll(); };
+$('memSplit').onchange = () => renderAll();
+$('btnLearnAsk').onclick = () => { const d = curDoc(); if (!d) return; const p = findPart(d, learnPart); askAI(p.id === 'all' ? promptExplain(d, d.paras) : promptExplain(d, p.paras, p.name), 'giảng ' + p.name); };
+$('btnLearnPaste').onclick = () => { const d = curDoc(); if (!d) return; const p = findPart(d, learnPart); if (p.id === 'all') docLecture(d, 'explain', 'Bài giảng cả bài · ' + d.name); else partLecture(d, p); };
+$('btnLearnToPractice').onclick = () => { selectedPart = learnPart; lastResult = null; setTab('practice'); };
+
+/* ---- Tab 4: luyện ---- */
 let selectedPart = null, lastResult = null;
 function partsOf(doc) {
   const list = [];
@@ -1038,7 +1124,6 @@ function renderPractice(doc) {
   const part = findPart(doc, selectedPart);
   const lec = part.id === 'all' ? doc.explain : (doc.partExplain && doc.partExplain[partKey(part)]);
   $('btnLecPart').textContent = lec ? '📘 Mở to / sửa' : '📥 Dán bài giảng';
-  if (lec) $('partLecture').open = true;
   $('partLectureView').innerHTML = lec ? md(lec) : '<p class="muted">Bấm nút trên: Claude mở ở thẻ mới, Ctrl+V rồi Enter.</p>';
   $('target').innerHTML = part.paras.map((p) => `<p${p.h ? ' style="font-weight:700"' : ''}>${esc(p.text)}</p>`).join('');
   fillModels(doc.lang);
