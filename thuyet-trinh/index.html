@@ -45,6 +45,8 @@
   .msg{margin:0 0 14px;font-size:14px;padding:10px 12px;border-radius:9px;display:none}
   .msg.err{display:block;background:#fbeee9;color:var(--warn)}
   .msg.info{display:block;background:var(--soft);color:#24564a}
+  #msg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:min(680px,92vw);z-index:50;margin:0;font-size:16px;padding:14px 44px 14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.18);border:1px solid var(--line)}
+  #msgX{position:absolute;right:10px;top:8px;border:0;background:none;font-size:20px;padding:2px 6px;color:inherit}
   .progress{margin-top:12px;display:none}
   .progress .bar{height:8px;background:#ecebe6;border-radius:6px;overflow:hidden}
   .progress .bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
@@ -306,8 +308,8 @@
 'use strict';
 
 /* ================= Cấu hình ================= */
-const APP_VERSION = '2 (09/12/2026)';
-const APP_BUILD = 2;
+const APP_VERSION = '3 (09/12/2026)';
+const APP_BUILD = 3;
 const ONLINE_URL = 'https://teacherdat.github.io/ghi-am-van-ban/thuyet-trinh/';
 const CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 const STORE_KEY = 'thuyettrinh_v1';
@@ -338,11 +340,16 @@ if (location.protocol === 'file:') {
   }).catch(() => {});
 }
 
+let msgTimer = null;
 function showMsg(text, kind, el) {
   el = el || $('msg');
   el.className = 'msg ' + (kind || 'info');
-  el.textContent = text;
-  if (el === $('msg')) window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (el !== $('msg')) { el.textContent = text; return; }
+  // thông báo nổi ở cuối màn hình, không cuộn trang
+  el.innerHTML = esc(text).replace(/\n/g, '<br>') + '<button id="msgX" title="Đóng">×</button>';
+  $('msgX').onclick = () => clearMsg();
+  clearTimeout(msgTimer);
+  if (kind !== 'err' && !/Ctrl\+V/.test(text)) msgTimer = setTimeout(() => clearMsg(), 9000);
 }
 function clearMsg(el) { (el || $('msg')).className = 'msg'; }
 
@@ -873,7 +880,7 @@ async function callGemini(prompt, key) {
 }
 let aiBusy = false;
 async function askAI(prompt, label) {
-  if (ai.provider === 'manual') { copyText(prompt, 'Đã chép lệnh ' + label + '. Mở Claude/Gemini/ChatGPT, bấm Ctrl+V rồi gửi; xong dán câu trả lời bằng nút "Sửa / dán tay".'); return null; }
+  if (ai.provider === 'manual') { copyText(prompt, '✓ Đã chép sẵn lệnh ' + label + ' vào bộ nhớ máy (chưa hiện gì là đúng).\nBước tiếp: mở claude.ai (thẻ mới), bấm Ctrl+V rồi Enter. Claude trả lời xong thì chép câu trả lời, quay lại tab 1, bấm "Sửa / dán tay" và dán vào.\nKhông muốn chép tay: chọn "Claude (khóa API)" ở mục Bài giảng, tab 1.'); return null; }
   const key = ai.keys[ai.provider];
   if (!key) { setTab('doc'); renderAI(); showMsg('Chưa có khóa API. Làm theo phần "Cài một lần" ở mục Bài giảng rồi bấm lại.', 'err'); $('aiKey').focus(); return null; }
   if (aiBusy) { showMsg('AI đang giảng phần trước, đợi chút nhé.', 'info'); return null; }
