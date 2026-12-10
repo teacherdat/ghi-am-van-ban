@@ -120,7 +120,8 @@
   .memtext .gl{font-size:14px;color:#2a63b5;font-style:italic;margin:0 2px}
   .memtext .ed{font-size:14px;border:0;background:none;padding:0 4px;opacity:.45;cursor:pointer}
   .memtext .ed:hover{opacity:1}
-  .memtext .edited{border-left:3px solid #d39e00;padding-left:8px}
+  .memtext .add,.memtext mark.add{background:#fff176;color:inherit;border-radius:3px}
+  .memtext .w.add.noted{background:#fff176}
   .memtext textarea{font-size:18px;min-height:70px;margin:4px 0}
   .pop{position:absolute;z-index:45;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:12px 14px;width:300px}
   .pop input{width:100%;margin:4px 0 8px}
@@ -273,7 +274,7 @@
           <button class="small" id="btnVocab">📚 Từ của tôi</button>
           <button class="small" id="btnExportSpeech">📄 Xuất Word nội dung nói</button>
         </div>
-        <p class="note" style="margin:0 0 10px">Chạm vào một từ để ghi nghĩa, cách đọc. Bấm ✏️ cuối câu để sửa câu (bản sửa dùng luôn khi chấm trả bài; gõ dấu / để đánh chỗ ngắt hơi).</p>
+        <p class="note" style="margin:0 0 10px">Bấm 1 lần vào từ: ghi nghĩa, cách đọc. Bấm đúp: mở từ điển Oxford. Bôi đen một đoạn: mở Google Dịch dịch luôn đoạn đó. ✏️ cuối câu: sửa câu (chữ thêm vào tô vàng, chữ xóa đi thì mất khỏi nội dung nói; gõ / để đánh chỗ ngắt hơi).</p>
         <div class="memtext" id="learnMemView"></div>
       </div>
     </div>
@@ -376,8 +377,8 @@
 'use strict';
 
 /* ================= Cấu hình ================= */
-const APP_VERSION = '9 (10/12/2026)';
-const APP_BUILD = 9;
+const APP_VERSION = '10 (10/12/2026)';
+const APP_BUILD = 10;
 const ONLINE_URL = 'https://teacherdat.github.io/ghi-am-van-ban/thuyet-trinh/';
 const CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 const STORE_KEY = 'thuyettrinh_v1';
@@ -1069,6 +1070,21 @@ $('planBody').onclick = (e) => {
   if (pr) { const p = d.plan.parts[+pr.dataset.prompt]; askAI(promptExplain(d, p.paras, p.name), 'giảng ' + p.name); }
 };
 
+/* Những chữ thầy thêm vào so với bản gốc (so khớp dãy con chung dài nhất theo từ) */
+function addedFlags(orig, text) {
+  const b = text.split(/\s+/).filter(Boolean);
+  if (orig == null) return b.map(() => false);
+  const a = orig.split(/\s+/).filter(Boolean), na = a.map(norm), nb = b.map(norm);
+  const m = a.length, n = b.length, L = [];
+  for (let i = 0; i <= m; i++) L.push(new Uint16Array(n + 1));
+  for (let i = m - 1; i >= 0; i--) for (let j = n - 1; j >= 0; j--) L[i][j] = na[i] === nb[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const add = b.map(() => true);
+  let i = 0, j = 0;
+  while (i < m && j < n) { if (na[i] === nb[j]) { add[j] = false; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+  b.forEach((t, k) => { if (!norm(t)) add[k] = add[k] && t !== '/'; });
+  return add;
+}
+
 /* ---- Tab 3: học hôm nay ---- */
 let learnPart = null, learnSeg = 'lec';
 function todayPartId(doc) {
@@ -1096,17 +1112,20 @@ function renderLearn(doc) {
   $('btnLearnPaste').textContent = L ? 'Dán lại / sửa bài giảng' : '📥 Dán bài giảng';
   $('learnLecView').innerHTML = L ? md(L) : '<p class="muted">Chưa có bài giảng cho ' + esc(part.name) + '. Bấm "📋 Giảng (mở Claude)", Ctrl+V rồi Enter ở thẻ Claude. Claude giảng xong thì bấm Copy dưới câu trả lời, quay lại bấm "📥 Dán bài giảng".</p>';
   const split = $('memSplit').checked, gloss = $('memGloss').checked, notes = doc.notes || {};
-  let n = 0;
+  let n = 0, flags = [], fi = 0;
   const wordsHtml = (t) => t.split(/(\s+)/).map((tok) => {
     if (!tok.trim()) return tok;
-    const k = norm(tok); if (!k) return esc(tok);
+    const added = flags[fi++];
+    const k = norm(tok);
+    if (!k) return added ? '<mark class="add">' + esc(tok) + '</mark>' : esc(tok);
     const nt = notes[k];
-    return '<span class="w' + (nt ? ' noted' : '') + '" data-w="' + esc(k) + '">' + esc(tok) + '</span>' + (nt && gloss ? '<span class="gl">(' + esc([nt.ipa, nt.mean].filter(Boolean).join(' · ')) + ')</span>' : '');
+    return '<span class="w' + (nt ? ' noted' : '') + (added ? ' add' : '') + '" data-w="' + esc(k) + '">' + esc(tok) + '</span>' + (nt && gloss ? '<span class="gl">(' + esc([nt.ipa, nt.mean].filter(Boolean).join(' · ')) + ')</span>' : '');
   }).join('');
   $('learnMemView').innerHTML = part.paras.map((p, pi) => {
+    flags = addedFlags(p.orig, p.text); fi = 0;
     if (p.h) return '<p class="h">' + wordsHtml(p.text) + '</p>';
-    if (!split) return '<p' + (p.orig != null ? ' class="edited"' : '') + '>' + wordsHtml(p.text) + '</p>';
-    return '<p' + (p.orig != null ? ' class="edited"' : '') + '>' + splitSentences(p.text).map((x, si) => '<span class="sent" data-p="' + pi + '" data-s="' + si + '"><span class="sn">' + (++n) + '.</span>' + wordsHtml(x) + ' <button class="ed" title="Sửa câu này">✏️</button></span>').join('') + '</p>';
+    if (!split) return '<p>' + wordsHtml(p.text) + '</p>';
+    return '<p>' + splitSentences(p.text).map((x, si) => '<span class="sent" data-p="' + pi + '" data-s="' + si + '"><span class="sn">' + (++n) + '.</span>' + wordsHtml(x) + ' <button class="ed" title="Sửa câu này">✏️</button></span>').join('') + '</p>';
   }).join('');
   $('segLec').classList.toggle('on', learnSeg === 'lec'); $('segMem').classList.toggle('on', learnSeg === 'mem');
   $('learnLec').style.display = learnSeg === 'lec' ? 'block' : 'none';
@@ -1164,10 +1183,39 @@ function replaceSentence(d, oldS, newS) {
   }
   return hit;
 }
+let clickTimer = null, lastDbl = 0;
+// Bấm đúp vào từ: mở từ điển Oxford; bôi đen một đoạn: mở Google Dịch dịch luôn đoạn đó
+$('learnMemView').addEventListener('dblclick', (e) => {
+  const w = e.target.closest('.w'); if (!w || e.target.closest('textarea')) return;
+  clearTimeout(clickTimer); lastDbl = Date.now(); closePop();
+  const d = curDoc(), word = w.textContent.replace(/[.,!?;:…"“”()‘’]+/g, '').replace(/['’]s$/i, '').toLowerCase();
+  const url = d && d.lang !== 'english'
+    ? 'https://translate.google.com/?sl=vi&tl=en&op=translate&text=' + encodeURIComponent(word)
+    : 'https://www.oxfordlearnersdictionaries.com/search/english/?q=' + encodeURIComponent(word);
+  window.open(url, '_blank', 'noopener');
+  try { getSelection().removeAllRanges(); } catch (x) {}
+});
+$('learnMemView').addEventListener('mouseup', (e) => {
+  if (e.target.closest('textarea,button')) return;
+  setTimeout(() => {
+    if (Date.now() - lastDbl < 600) return;
+    const sel = String(getSelection() || '').replace(/\s+/g, ' ').replace(/✏️/g, '').trim();
+    if (!sel || !/\s/.test(sel)) return;   // chỉ khi bôi đen từ 2 chữ trở lên
+    clearTimeout(clickTimer); closePop();
+    const d = curDoc(), vi = d && d.lang !== 'english';
+    window.open('https://translate.google.com/?sl=' + (vi ? 'vi' : 'en') + '&tl=' + (vi ? 'en' : 'vi') + '&op=translate&text=' + encodeURIComponent(sel.replace(/(^|\s)\d+\.(?=\S)/g, '$1')), '_blank', 'noopener');
+  }, 10);
+});
 $('learnMemView').onclick = (e) => {
   const d = curDoc(); if (!d) return;
   const w = e.target.closest('.w');
-  if (w && !e.target.closest('textarea')) return openWordPop(w);
+  if (w && !e.target.closest('textarea')) {
+    if (String(getSelection() || '').trim().includes(' ')) return;
+    clearTimeout(clickTimer);
+    if (e.detail > 1) return;
+    clickTimer = setTimeout(() => openWordPop(w), 280);   // chờ xem có bấm đúp không
+    return;
+  }
   const ed = e.target.closest('.ed');
   if (ed) {
     const sent = ed.closest('.sent'), part = findPart(d, learnPart);
@@ -1198,18 +1246,15 @@ function exportSpeech(d) {
   const notes = d.notes || {}, used = {};
   let x = para(run(d.name), { style: 'Title' });
   x += para(run('Nội dung nói hoàn chỉnh · xuất lúc ' + viDT(new Date().toISOString()), { i: true, color: '555555' }));
-  x += para(run('Chữ ') + run('xanh in đậm', { b: true, color: '2A63B5' }) + run(' là từ có ghi chú; cách đọc và nghĩa nằm ngay sau trong ngoặc. Dấu / là chỗ ngắt hơi.', {}), { after: 200 });
+  x += para(run('Chữ ') + run('tô vàng', { hl: 'yellow' }) + run(' là phần thầy thêm vào so với bài gốc. Dấu / là chỗ ngắt hơi. Nghĩa và cách đọc các từ đã ghi nằm ở bảng cuối file.', {}), { after: 200 });
   for (const p of d.paras) {
     let r = '';
-    const toks = p.text.split(/\s+/).filter(Boolean);
+    const toks = p.text.split(/\s+/).filter(Boolean), add = addedFlags(p.orig, p.text);
     toks.forEach((tok, i) => {
       const sp = i < toks.length - 1 ? ' ' : '';
-      const k = norm(tok), nt = k && notes[k];
-      if (nt) {
-        used[k] = nt;
-        r += run(tok, { b: true, color: '2A63B5' });
-        r += run(' (' + [nt.ipa, nt.mean].filter(Boolean).join(' · ') + ')' + sp, { i: true, color: '2A63B5', sz: 22 });
-      } else r += run(tok + sp, p.h ? { b: true } : {});
+      const o = p.h ? { b: true } : {};
+      if (add[i]) { o.hl = 'yellow'; r += run(tok, o) + (sp ? run(sp, p.h ? { b: true } : {}) : ''); }
+      else r += run(tok + sp, o);
     });
     x += para(r, p.h ? { style: 'Heading1' } : {});
   }
