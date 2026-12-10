@@ -114,6 +114,17 @@
   .memtext .h{font-weight:700;color:var(--accent)}
   .memtext .sn{display:inline-block;min-width:30px;font-size:13px;color:var(--muted);font-weight:600}
   .memtext .sent{display:block}
+  .memtext .w{cursor:pointer;border-radius:4px}
+  .memtext .w:hover{background:#e7f1ec}
+  .memtext .w.noted{background:#e3f0ff;border-bottom:2px solid #3b7dd8}
+  .memtext .gl{font-size:14px;color:#2a63b5;font-style:italic;margin:0 2px}
+  .memtext .ed{font-size:14px;border:0;background:none;padding:0 4px;opacity:.45;cursor:pointer}
+  .memtext .ed:hover{opacity:1}
+  .memtext .edited{border-left:3px solid #d39e00;padding-left:8px}
+  .memtext textarea{font-size:18px;min-height:70px;margin:4px 0}
+  .pop{position:absolute;z-index:45;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:12px 14px;width:300px}
+  .pop input{width:100%;margin:4px 0 8px}
+  .pop .pw{font-size:18px;font-weight:700;margin-bottom:6px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   @media (max-width:760px){.grid2{grid-template-columns:1fr}}
 </style>
@@ -255,7 +266,14 @@
         <div class="lecture" id="learnLecView"></div>
       </div>
       <div id="learnMem" style="display:none">
-        <label class="chk" style="margin-bottom:10px;font-size:14px"><input type="checkbox" id="memSplit" checked> Tách từng câu cho dễ thuộc</label>
+        <div class="row" style="align-items:center;margin-bottom:10px;gap:16px">
+          <label class="chk" style="font-size:14px"><input type="checkbox" id="memSplit" checked> Tách từng câu</label>
+          <label class="chk" style="font-size:14px"><input type="checkbox" id="memGloss" checked> Hiện ghi chú</label>
+          <span class="spacer"></span>
+          <button class="small" id="btnVocab">📚 Từ của tôi</button>
+          <button class="small" id="btnExportSpeech">📄 Xuất Word nội dung nói</button>
+        </div>
+        <p class="note" style="margin:0 0 10px">Chạm vào một từ để ghi nghĩa, cách đọc. Bấm ✏️ cuối câu để sửa câu (bản sửa dùng luôn khi chấm trả bài; gõ dấu / để đánh chỗ ngắt hơi).</p>
         <div class="memtext" id="learnMemView"></div>
       </div>
     </div>
@@ -358,8 +376,8 @@
 'use strict';
 
 /* ================= Cấu hình ================= */
-const APP_VERSION = '8 (09/12/2026)';
-const APP_BUILD = 8;
+const APP_VERSION = '9 (10/12/2026)';
+const APP_BUILD = 9;
 const ONLINE_URL = 'https://teacherdat.github.io/ghi-am-van-ban/thuyet-trinh/';
 const CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 const STORE_KEY = 'thuyettrinh_v1';
@@ -934,8 +952,8 @@ function md(t) {
 
 /* ---- Hộp xem / dán bài giảng ---- */
 let lec = null;   // {get, set, title}
-function openLecture(title, get, set) {
-  lec = { title, get, set };
+function openLecture(title, get, set, readonly) {
+  lec = { title, get, set, readonly };
   $('lecTitle').textContent = title;
   const t = get();
   $('lecText').value = t || '';
@@ -949,7 +967,8 @@ function showLecMode(mode) {
   $('lecView').innerHTML = t ? md(t) : '';
   $('lecView').style.display = mode === 'view' ? 'block' : 'none';
   $('lecPaste').style.display = mode === 'view' ? 'none' : 'block';
-  $('lecEdit').style.display = $('lecDel').style.display = $('lecPrint').style.display = mode === 'view' ? '' : 'none';
+  $('lecEdit').style.display = $('lecDel').style.display = (mode === 'view' && !lec.readonly) ? '' : 'none';
+  $('lecPrint').style.display = mode === 'view' ? '' : 'none';
   $('lecSave').style.display = mode === 'view' ? 'none' : '';
   $('lecBody').scrollTop = 0;
 }
@@ -983,7 +1002,7 @@ function partLecture(d, p) { d.partExplain = d.partExplain || {}; const k = part
 $('btnAIAll').onclick = () => { const d = curDoc(); if (d) askAI(promptExplain(d, d.paras), 'giảng cả bài'); };
 $('btnAIQA').onclick = () => { const d = curDoc(); if (d) askAI(promptQA(d), 'câu hỏi hội đồng'); };
 // khóa theo nội dung, để chia bài lại phần không đổi vẫn giữ bài giảng đã dán
-function partKey(p) { const s = p.paras.map((x) => x.text).join('\n'); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return 'k' + (h >>> 0).toString(36) + '_' + s.length; }
+function partKey(p) { const s = p.paras.map((x) => x.orig != null ? x.orig : x.text).join('\n'); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return 'k' + (h >>> 0).toString(36) + '_' + s.length; }
 $('btnAIPart').onclick = () => {
   const d = curDoc(); if (!d) return;
   const part = findPart(d, selectedPart);
@@ -1076,12 +1095,18 @@ function renderLearn(doc) {
   const L = lectureOf(doc, part);
   $('btnLearnPaste').textContent = L ? 'Dán lại / sửa bài giảng' : '📥 Dán bài giảng';
   $('learnLecView').innerHTML = L ? md(L) : '<p class="muted">Chưa có bài giảng cho ' + esc(part.name) + '. Bấm "📋 Giảng (mở Claude)", Ctrl+V rồi Enter ở thẻ Claude. Claude giảng xong thì bấm Copy dưới câu trả lời, quay lại bấm "📥 Dán bài giảng".</p>';
-  const split = $('memSplit').checked;
+  const split = $('memSplit').checked, gloss = $('memGloss').checked, notes = doc.notes || {};
   let n = 0;
-  $('learnMemView').innerHTML = part.paras.map((p) => {
-    if (p.h) return '<p class="h">' + esc(p.text) + '</p>';
-    if (!split) return '<p>' + esc(p.text) + '</p>';
-    return '<p>' + splitSentences(p.text).map((x) => '<span class="sent"><span class="sn">' + (++n) + '.</span>' + esc(x) + '</span>').join('') + '</p>';
+  const wordsHtml = (t) => t.split(/(\s+)/).map((tok) => {
+    if (!tok.trim()) return tok;
+    const k = norm(tok); if (!k) return esc(tok);
+    const nt = notes[k];
+    return '<span class="w' + (nt ? ' noted' : '') + '" data-w="' + esc(k) + '">' + esc(tok) + '</span>' + (nt && gloss ? '<span class="gl">(' + esc([nt.ipa, nt.mean].filter(Boolean).join(' · ')) + ')</span>' : '');
+  }).join('');
+  $('learnMemView').innerHTML = part.paras.map((p, pi) => {
+    if (p.h) return '<p class="h">' + wordsHtml(p.text) + '</p>';
+    if (!split) return '<p' + (p.orig != null ? ' class="edited"' : '') + '>' + wordsHtml(p.text) + '</p>';
+    return '<p' + (p.orig != null ? ' class="edited"' : '') + '>' + splitSentences(p.text).map((x, si) => '<span class="sent" data-p="' + pi + '" data-s="' + si + '"><span class="sn">' + (++n) + '.</span>' + wordsHtml(x) + ' <button class="ed" title="Sửa câu này">✏️</button></span>').join('') + '</p>';
   }).join('');
   $('segLec').classList.toggle('on', learnSeg === 'lec'); $('segMem').classList.toggle('on', learnSeg === 'mem');
   $('learnLec').style.display = learnSeg === 'lec' ? 'block' : 'none';
@@ -1091,6 +1116,113 @@ $('learnSel').onchange = () => { learnPart = $('learnSel').value; renderAll(); }
 $('segLec').onclick = () => { learnSeg = 'lec'; renderAll(); };
 $('segMem').onclick = () => { learnSeg = 'mem'; renderAll(); };
 $('memSplit').onchange = () => renderAll();
+$('memGloss').onchange = () => renderAll();
+
+/* Ghi chú từ: lưu theo từ (dùng chung cả bài) trong doc.notes */
+function closePop() { const p = document.querySelector('.pop'); if (p) p.remove(); }
+function openWordPop(el) {
+  closePop();
+  const d = curDoc(); if (!d) return;
+  d.notes = d.notes || {};
+  const k = el.dataset.w, nt = d.notes[k] || {}, word = el.textContent.replace(/[.,!?;:…"“”()]+/g, '');
+  const box = document.createElement('div'); box.className = 'pop';
+  const dict = d.lang === 'english' ? 'https://dictionary.cambridge.org/dictionary/english-vietnamese/' + encodeURIComponent(k) : 'https://www.google.com/search?q=' + encodeURIComponent(word + ' nghĩa là gì');
+  box.innerHTML = '<div class="pw">' + esc(word) + '</div>'
+    + '<label class="f">Nghĩa / ghi chú<input type="text" id="popMean" value="' + esc(nt.mean || '') + '" placeholder="vd: liên kết"></label>'
+    + '<label class="f">Cách đọc<input type="text" id="popIpa" value="' + esc(nt.ipa || '') + '" placeholder="' + (d.lang === 'english' ? 'vd: /kəʊˈhiːʒn/ hoặc co-HE-sion' : 'vd: đọc nặng, uốn lưỡi') + '"></label>'
+    + '<div class="controls" style="margin-top:4px"><button class="primary small" id="popSave">Lưu</button><button class="small" id="popSay">🔊</button><a class="small" href="' + dict + '" target="_blank" rel="noopener">Tra từ điển</a>'
+    + (d.notes[k] ? '<button class="small" id="popDel">Xóa</button>' : '') + '<span class="spacer"></span><button class="small" id="popX">✕</button></div>';
+  document.body.appendChild(box);
+  const r = el.getBoundingClientRect();
+  box.style.top = (window.scrollY + r.bottom + 6) + 'px';
+  box.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - 316)) + 'px';
+  const doSave = () => {
+    const mean = $('popMean').value.trim(), ipa = $('popIpa').value.trim();
+    if (mean || ipa) d.notes[k] = { word, mean, ipa, t: Date.now() }; else delete d.notes[k];
+    save(); closePop(); renderAll();
+  };
+  $('popSave').onclick = doSave;
+  box.querySelectorAll('input').forEach((i) => i.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSave(); if (e.key === 'Escape') closePop(); }));
+  $('popSay').onclick = () => say(word, d.lang);
+  $('popX').onclick = closePop;
+  if ($('popDel')) $('popDel').onclick = () => { delete d.notes[k]; save(); closePop(); renderAll(); };
+  setTimeout(() => $('popMean').focus(), 30);
+}
+document.addEventListener('mousedown', (e) => { const p = document.querySelector('.pop'); if (p && !p.contains(e.target) && !e.target.closest('.w')) closePop(); });
+
+/* Sửa câu: thay trong bài gốc và mọi phần của kế hoạch; giữ bản gốc ở .orig */
+function replaceSentence(d, oldS, newS) {
+  const lists = [d.paras].concat(d.plan ? d.plan.parts.map((p) => p.paras) : []);
+  let hit = 0;
+  for (const L of lists) for (const p of L) {
+    const i = p.text.indexOf(oldS);
+    if (i < 0) continue;
+    if (p.orig == null) p.orig = p.text;
+    p.text = (p.text.slice(0, i) + newS + p.text.slice(i + oldS.length)).replace(/\s+/g, ' ').trim();
+    if (p.text === p.orig) delete p.orig;
+    hit++;
+  }
+  return hit;
+}
+$('learnMemView').onclick = (e) => {
+  const d = curDoc(); if (!d) return;
+  const w = e.target.closest('.w');
+  if (w && !e.target.closest('textarea')) return openWordPop(w);
+  const ed = e.target.closest('.ed');
+  if (ed) {
+    const sent = ed.closest('.sent'), part = findPart(d, learnPart);
+    const p = part.paras[+sent.dataset.p], oldS = splitSentences(p.text)[+sent.dataset.s];
+    sent.innerHTML = '<textarea class="edbox"></textarea><span class="controls" style="margin:0 0 8px"><button class="primary small edok">Lưu câu</button><button class="small edno">Hủy</button>' + (p.orig != null ? '<button class="small edorig" title="Đưa cả đoạn về như bài gốc">Khôi phục đoạn gốc</button>' : '') + '</span>';
+    const ta = sent.querySelector('textarea'); ta.value = oldS; ta.focus();
+    sent.querySelector('.edno').onclick = () => renderAll();
+    sent.querySelector('.edok').onclick = () => {
+      const nv = ta.value.replace(/\s+/g, ' ').trim();
+      if (nv && nv !== oldS) { replaceSentence(d, oldS, nv); save(); showMsg('Đã sửa câu. Bản sửa dùng luôn khi chấm trả bài và khi xuất Word.', 'info'); }
+      renderAll();
+    };
+    const ro = sent.querySelector('.edorig');
+    if (ro) ro.onclick = () => { if (!confirm('Đưa cả đoạn này về như bài gốc? Các câu đã sửa trong đoạn sẽ mất.')) return; replaceSentence(d, p.text, p.orig); save(); renderAll(); };
+  }
+};
+
+/* Từ của tôi */
+function vocabMd(d) {
+  const list = Object.values(d.notes || {}).sort((a, b) => a.word.localeCompare(b.word, 'vi'));
+  if (!list.length) return 'Chưa ghi từ nào. Ở mục **Nội dung học thuộc**, chạm vào một từ để ghi nghĩa và cách đọc.';
+  return '| # | Từ | Cách đọc | Nghĩa / ghi chú |\n|---|---|---|---|\n' + list.map((x, i) => '| ' + (i + 1) + ' | **' + x.word.replace(/\|/g, '/') + '** | ' + (x.ipa || '').replace(/\|/g, '/') + ' | ' + (x.mean || '').replace(/\|/g, '/') + ' |').join('\n');
+}
+$('btnVocab').onclick = () => { const d = curDoc(); if (d) openLecture('Từ của tôi · ' + d.name + ' (' + Object.keys(d.notes || {}).length + ' từ)', () => vocabMd(d), () => {}, true); };
+
+/* Xuất Word: nội dung nói hoàn chỉnh (bản đã sửa + ghi chú) */
+function exportSpeech(d) {
+  const notes = d.notes || {}, used = {};
+  let x = para(run(d.name), { style: 'Title' });
+  x += para(run('Nội dung nói hoàn chỉnh · xuất lúc ' + viDT(new Date().toISOString()), { i: true, color: '555555' }));
+  x += para(run('Chữ ') + run('xanh in đậm', { b: true, color: '2A63B5' }) + run(' là từ có ghi chú; cách đọc và nghĩa nằm ngay sau trong ngoặc. Dấu / là chỗ ngắt hơi.', {}), { after: 200 });
+  for (const p of d.paras) {
+    let r = '';
+    const toks = p.text.split(/\s+/).filter(Boolean);
+    toks.forEach((tok, i) => {
+      const sp = i < toks.length - 1 ? ' ' : '';
+      const k = norm(tok), nt = k && notes[k];
+      if (nt) {
+        used[k] = nt;
+        r += run(tok, { b: true, color: '2A63B5' });
+        r += run(' (' + [nt.ipa, nt.mean].filter(Boolean).join(' · ') + ')' + sp, { i: true, color: '2A63B5', sz: 22 });
+      } else r += run(tok + sp, p.h ? { b: true } : {});
+    });
+    x += para(r, p.h ? { style: 'Heading1' } : {});
+  }
+  const list = Object.values(notes).sort((a, b) => a.word.localeCompare(b.word, 'vi'));
+  if (list.length) {
+    x += para(run('Bảng từ của tôi'), { style: 'Heading1' });
+    const cell = (t, b) => '<w:tc><w:tcPr><w:tcBorders><w:top w:val="single" w:sz="4" w:color="BBBBBB"/><w:left w:val="single" w:sz="4" w:color="BBBBBB"/><w:bottom w:val="single" w:sz="4" w:color="BBBBBB"/><w:right w:val="single" w:sz="4" w:color="BBBBBB"/></w:tcBorders></w:tcPr>' + para(run(t, b ? { b: true } : {}), { after: 0 }) + '</w:tc>';
+    x += '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/></w:tblPr>' + '<w:tr>' + cell('Từ', 1) + cell('Cách đọc', 1) + cell('Nghĩa / ghi chú', 1) + '</w:tr>'
+      + list.map((n) => '<w:tr>' + cell(n.word, 1) + cell(n.ipa || '') + cell(n.mean || '') + '</w:tr>').join('') + '</w:tbl>' + para('');
+  }
+  return buildDocx(x);
+}
+$('btnExportSpeech').onclick = () => { const d = curDoc(); if (d) saveFile(exportSpeech(d), 'noi-dung-noi_' + slug(d.name) + '_' + stamp() + '.docx'); };
 $('btnLearnAsk').onclick = () => { const d = curDoc(); if (!d) return; const p = findPart(d, learnPart); askAI(p.id === 'all' ? promptExplain(d, d.paras) : promptExplain(d, p.paras, p.name), 'giảng ' + p.name); };
 $('btnLearnPaste').onclick = () => { const d = curDoc(); if (!d) return; const p = findPart(d, learnPart); if (p.id === 'all') docLecture(d, 'explain', 'Bài giảng cả bài · ' + d.name); else partLecture(d, p); };
 $('btnLearnToPractice').onclick = () => { selectedPart = learnPart; lastResult = null; setTab('practice'); };
