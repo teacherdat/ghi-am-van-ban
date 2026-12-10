@@ -125,6 +125,7 @@
   .memtext textarea{font-size:18px;min-height:70px;margin:4px 0}
   .pop{position:absolute;z-index:45;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:12px 14px;width:300px}
   .pop input{width:100%;margin:4px 0 8px}
+  .selmenu{position:absolute;z-index:46;display:flex;gap:6px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px}
   .pop .pw{font-size:18px;font-weight:700;margin-bottom:6px}
   .kchip{font-size:12px;padding:1px 8px;border-radius:999px;margin-right:6px;vertical-align:2px}
   .doctext p.knote{color:#555;background:#f3f6fb;border-radius:6px;padding:2px 6px}
@@ -283,7 +284,7 @@
           <button class="small" id="btnVocab">📚 Từ của tôi</button>
           <button class="small" id="btnExportSpeech">📄 Xuất Word nội dung nói</button>
         </div>
-        <p class="note" style="margin:0 0 10px">Bấm 1 lần vào từ: ghi nghĩa, cách đọc. Bấm đúp: mở từ điển Oxford. Bôi đen một đoạn: mở Google Dịch dịch luôn đoạn đó. ✏️ cuối câu: sửa câu (chữ thêm vào tô vàng, chữ xóa đi thì mất khỏi nội dung nói; gõ / để đánh chỗ ngắt hơi).</p>
+        <p class="note" style="margin:0 0 10px">Bấm 1 lần vào từ: ghi nghĩa, cách đọc. Bấm đúp: mở từ điển Oxford. Bôi đen một cụm: chọn 🌐 Google Dịch hoặc 🤖 Phân tích với Claude (giải thích ý sâu xa). ✏️ cuối câu: sửa câu (chữ thêm vào tô vàng, chữ xóa đi thì mất khỏi nội dung nói; gõ / để đánh chỗ ngắt hơi).</p>
         <div class="memtext" id="learnMemView"></div>
       </div>
     </div>
@@ -386,8 +387,8 @@
 'use strict';
 
 /* ================= Cấu hình ================= */
-const APP_VERSION = '11 (10/12/2026)';
-const APP_BUILD = 11;
+const APP_VERSION = '12 (10/12/2026)';
+const APP_BUILD = 12;
 const ONLINE_URL = 'https://teacherdat.github.io/ghi-am-van-ban/thuyet-trinh/';
 const CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 const STORE_KEY = 'thuyettrinh_v1';
@@ -1250,7 +1251,7 @@ function openWordPop(el) {
     + '<label class="f">Nghĩa / ghi chú<input type="text" id="popMean" value="' + esc(nt.mean || '') + '" placeholder="vd: liên kết"></label>'
     + '<label class="f">Cách đọc<input type="text" id="popIpa" value="' + esc(nt.ipa || '') + '" placeholder="' + (en ? 'phiên âm IPA, vd: /kəʊˈhiːʒn/' : 'vd: đọc nặng, uốn lưỡi') + '"></label>'
     + (en ? '<div class="muted" id="popIpaHint" style="font-size:13px;margin:-4px 0 6px">Đang tra phiên âm…</div>' : '')
-    + '<div class="controls" style="margin-top:4px"><button class="primary small" id="popSave">Lưu</button><button class="small" id="popSay">🔊</button><a class="small" href="' + dict + '" target="_blank" rel="noopener">Tra từ điển</a>'
+    + '<div class="controls" style="margin-top:4px"><button class="primary small" id="popSave">Lưu</button><button class="small" id="popSay">🔊</button><a class="small" href="' + dict + '" target="_blank" rel="noopener">Tra từ điển</a><button class="small" id="popAI" title="Chép lệnh nhờ Claude giải thích ý sâu xa của từ này trong câu, rồi mở Claude">🤖 Claude</button>'
     + (d.notes[k] ? '<button class="small" id="popDel">Xóa</button>' : '') + '<span class="spacer"></span><button class="small" id="popX">✕</button></div>';
   document.body.appendChild(box);
   const r = el.getBoundingClientRect();
@@ -1271,6 +1272,7 @@ function openWordPop(el) {
     h.textContent = 'Phiên âm từ điển: ' + ipa;
   });
   $('popX').onclick = closePop;
+  $('popAI').onclick = () => { const ctx = contextOf(el); closePop(); analyzeWithClaude(word, ctx); };
   if ($('popDel')) $('popDel').onclick = () => { delete d.notes[k]; save(); closePop(); renderAll(); };
   setTimeout(() => $('popMean').focus(), 30);
 }
@@ -1302,17 +1304,59 @@ $('learnMemView').addEventListener('dblclick', (e) => {
   window.open(url, '_blank', 'noopener');
   try { getSelection().removeAllRanges(); } catch (x) {}
 });
-$('learnMemView').addEventListener('mouseup', (e) => {
-  if (e.target.closest('textarea,button')) return;
+/* Bôi đen một cụm: hiện menu nhỏ — Google Dịch hoặc Phân tích với Claude */
+function closeSelMenu() { const m = document.querySelector('.selmenu'); if (m) m.remove(); }
+function gtUrl(t) { const vi = VI_CHARS.test(t); return 'https://translate.google.com/?sl=' + (vi ? 'vi' : 'en') + '&tl=' + (vi ? 'en' : 'vi') + '&op=translate&text=' + encodeURIComponent(t); }
+// câu/đoạn chứa phần bôi đen, để Claude hiểu ngữ cảnh
+function contextOf(node) {
+  const el = node && (node.nodeType === 1 ? node : node.parentElement);
+  const blk = el && el.closest('p,li,td,blockquote,h2,h3,h4');
+  return blk ? blk.textContent.replace(/✏️/g, '').replace(/\s+/g, ' ').trim() : '';
+}
+function promptAnalyze(doc, text, ctx) {
+  const en = !VI_CHARS.test(text);
+  return `Bạn là giảng viên kèm riêng, giỏi giải thích những thứ khó thành dễ hiểu. Tôi là học viên thạc sĩ, đang học thuộc bài thuyết trình${doc ? ` “${doc.name}”` : ''}${doc && doc.lang === 'english' ? ' (nói bằng tiếng Anh)' : ''}. Có ${text.split(/\s+/).length > 1 ? 'cụm từ/câu' : 'từ'} dưới đây tôi chưa hiểu ý sâu xa. Hãy giảng ngay (không hỏi lại), bằng tiếng Việt, câu ngắn, có tiêu đề rõ cho từng mục:
+
+PHẦN TÔI CHƯA HIỂU: “${text}”
+${ctx && ctx !== text ? `CÂU/ĐOẠN CHỨA NÓ (ngữ cảnh): “${ctx}”\n` : ''}
+1. NÓI GỌN: nghĩa trong đúng 1–2 câu, như giải thích cho người ngoài ngành.
+2. Ý SÂU XA TRONG NGỮ CẢNH NÀY: vì sao bài dùng ${en ? 'cụm' : 'cách nói'} này ở đây, nó muốn người nghe hiểu điều gì, nối với ý trước/sau thế nào.
+3. TÁCH TỪNG PHẦN: giải thích từng từ khóa / thuật ngữ trong đó (giữ nguyên thuật ngữ gốc trong ngoặc), dịch sát và dịch thoát.
+4. VÍ DỤ: 1 ví dụ đời thường và 1 ví dụ trong lớp học.
+5. NÓI LẠI CHO DỄ: 1–2 cách diễn đạt đơn giản hơn${en ? ' bằng tiếng Anh' : ''} mà vẫn đúng ý, để tôi nói tự nhiên.
+${en ? '6. PHÁT ÂM: phiên âm IPA từng từ khó, trọng âm (viết HOA âm tiết nhấn, vd: co-HE-sion), chỗ ngắt hơi, lỗi người Việt hay mắc (âm cuối, -s, -ed, /θ/ /ð/).\n7' : '6'}. DỄ NHẦM: từ/cụm gần nghĩa dễ nhầm và khác nhau chỗ nào.
+
+Giảng xong là đủ, không viết lại cả bài.`;
+}
+function analyzeWithClaude(text, ctx) { askAI(promptAnalyze(curDoc(), text, ctx), 'phân tích'); }
+function showSelMenu(text, ctx, rect) {
+  closeSelMenu(); closePop();
+  const m = document.createElement('div'); m.className = 'selmenu';
+  m.innerHTML = '<button class="small" data-a="gt">🌐 Google Dịch</button><button class="small primary" data-a="ai">🤖 Phân tích với Claude</button>';
+  document.body.appendChild(m);
+  m.style.top = (window.scrollY + rect.bottom + 6) + 'px';
+  m.style.left = Math.max(8, Math.min(window.scrollX + rect.left, window.scrollX + document.documentElement.clientWidth - 330)) + 'px';
+  m.onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.a === 'gt') window.open(gtUrl(text), '_blank', 'noopener'); else analyzeWithClaude(text, ctx);
+    closeSelMenu(); try { getSelection().removeAllRanges(); } catch (x) {}
+  };
+}
+document.addEventListener('mousedown', (e) => { if (!e.target.closest('.selmenu')) closeSelMenu(); });
+function onSelectUp(e) {
+  if (e.target.closest('textarea,button,input')) return;
   setTimeout(() => {
     if (Date.now() - lastDbl < 600) return;
-    const sel = String(getSelection() || '').replace(/\s+/g, ' ').replace(/✏️/g, '').trim();
-    if (!sel || !/\s/.test(sel)) return;   // chỉ khi bôi đen từ 2 chữ trở lên
-    clearTimeout(clickTimer); closePop();
-    const vi = VI_CHARS.test(sel);
-    window.open('https://translate.google.com/?sl=' + (vi ? 'vi' : 'en') + '&tl=' + (vi ? 'en' : 'vi') + '&op=translate&text=' + encodeURIComponent(sel.replace(/(^|\s)\d+\.(?=\S)/g, '$1')), '_blank', 'noopener');
+    const gs = getSelection();
+    const sel = String(gs || '').replace(/\s+/g, ' ').replace(/✏️/g, '').replace(/(^|\s)\d+\.(?=\S)/g, '$1').trim();
+    if (!sel || !/\s/.test(sel) || !gs.rangeCount) return;   // chỉ khi bôi đen từ 2 chữ trở lên
+    clearTimeout(clickTimer);
+    const r = gs.getRangeAt(0);
+    showSelMenu(sel, contextOf(r.startContainer), r.getBoundingClientRect());
   }, 10);
-});
+}
+$('learnMemView').addEventListener('mouseup', onSelectUp);
+$('learnLecView').addEventListener('mouseup', onSelectUp);
 $('learnMemView').onclick = (e) => {
   const d = curDoc(); if (!d) return;
   const w = e.target.closest('.w');
