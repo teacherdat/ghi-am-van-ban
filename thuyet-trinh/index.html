@@ -281,10 +281,11 @@
           <label class="chk" style="font-size:14px"><input type="checkbox" id="memSplit"> Tách từng câu</label>
           <label class="chk" style="font-size:14px"><input type="checkbox" id="memGloss" checked> Hiện ghi chú</label>
           <span class="spacer"></span>
+          <button class="small" id="btnMemEdit" title="Sửa cả phần đang học: gõ thêm câu, đoạn, slide mới hoặc xóa bớt">📝 Thêm / xóa nội dung</button>
           <button class="small" id="btnVocab">📚 Từ của tôi</button>
           <button class="small" id="btnExportSpeech">📄 Xuất Word nội dung nói</button>
         </div>
-        <p class="note" style="margin:0 0 10px">Bấm 1 lần vào từ: ghi nghĩa, cách đọc. Bấm đúp: mở từ điển Oxford. Bôi đen một cụm: chọn 🌐 Google Dịch hoặc 🤖 Phân tích với Claude (giải thích ý sâu xa). ✏️ cuối câu: sửa câu (chữ thêm vào tô vàng, chữ xóa đi thì mất khỏi nội dung nói; gõ / để đánh chỗ ngắt hơi).</p>
+        <p class="note" style="margin:0 0 10px">Bấm 1 lần vào từ: ghi nghĩa, cách đọc. Bấm đúp: mở từ điển Oxford. Bôi đen một cụm: chọn 🌐 Google Dịch hoặc 🤖 Phân tích với Claude (giải thích ý sâu xa). 📝 Thêm / xóa nội dung: sửa cả phần, gõ thêm hoặc xóa câu, đoạn, slide. ✏️ cuối câu: sửa một câu (chữ thêm vào tô vàng, chữ xóa đi thì mất khỏi nội dung nói; gõ / để đánh chỗ ngắt hơi).</p>
         <div class="memtext" id="learnMemView"></div>
       </div>
     </div>
@@ -387,8 +388,8 @@
 'use strict';
 
 /* ================= Cấu hình ================= */
-const APP_VERSION = '12 (10/12/2026)';
-const APP_BUILD = 12;
+const APP_VERSION = '13 (10/12/2026)';
+const APP_BUILD = 13;
 const ONLINE_URL = 'https://teacherdat.github.io/ghi-am-van-ban/thuyet-trinh/';
 const CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 const STORE_KEY = 'thuyettrinh_v1';
@@ -794,7 +795,7 @@ function buildParts(doc, wordsPerPart) {
         buf += s + ' '; bn += sn;
       }
       if (bn) units.push({ p: pi, di: pi, text: buf.trim(), h: false, cont: true });
-    } else units.push({ p: pi, di: pi, text: pp.text, h: pp.h });
+    } else units.push({ p: pi, di: pi, text: pp.text, h: pp.h, orig: pp.orig });
   });
   const parts = [];
   let cur = null;
@@ -804,7 +805,7 @@ function buildParts(doc, wordsPerPart) {
     if (!cur || (cur.words + n > wordsPerPart * 1.15 && cur.words > 0 && !cur.lastIsHeading)) {
       cur = { paras: [], words: 0 }; parts.push(cur);
     }
-    cur.paras.push({ text: u.text, h: u.h, di: u.di });
+    cur.paras.push(u.orig != null ? { text: u.text, h: u.h, di: u.di, orig: u.orig } : { text: u.text, h: u.h, di: u.di });
     cur.words += n;
     cur.lastIsHeading = u.h;
   }
@@ -1221,8 +1222,15 @@ function renderLearn(doc) {
     const nt = notes[k];
     return '<span class="w' + (nt ? ' noted' : '') + (added ? ' add' : '') + '" data-w="' + esc(k) + '">' + esc(tok) + '</span>' + (nt && gloss ? '<span class="gl">(' + esc([nt.ipa, nt.mean].filter(Boolean).join(' · ')) + ')</span>' : '');
   }).join('');
-  $('learnMemView').innerHTML = part.paras.map((p, pi) => {
-    flags = addedFlags(p.orig, p.text); fi = 0;
+  if (memEditing) { renderMemEditor(doc, part); }
+  else $('learnMemView').innerHTML = part.paras.map((p, pi) => {
+    const dp = p.di != null ? doc.paras[p.di] : null;
+    if (p.orig == null && dp && dp.orig != null && dp !== p) {   // mẩu của một đoạn dài: lấy phần tô vàng từ cả đoạn
+      const at = dp.text.indexOf(p.text), all = addedFlags(dp.orig, dp.text);
+      const skip = at > 0 ? dp.text.slice(0, at).split(/\s+/).filter(Boolean).length : 0;
+      flags = at < 0 ? addedFlags(null, p.text) : all.slice(skip);
+    } else flags = addedFlags(p.orig, p.text);
+    fi = 0;
     if (p.h) return '<p class="h">' + wordsHtml(p.text) + '</p>';
     return '<p>' + splitSentences(p.text).map((x, si) => '<span class="sent' + (split ? '' : ' inl') + '" data-p="' + pi + '" data-s="' + si + '">' + (split ? '<span class="sn">' + (++n) + '.</span>' : '') + wordsHtml(x) + ' <button class="ed" title="Sửa câu này">✏️</button></span>').join(split ? '' : ' ') + '</p>';
   }).join('');
@@ -1230,8 +1238,8 @@ function renderLearn(doc) {
   $('learnLec').style.display = learnSeg === 'lec' ? 'block' : 'none';
   $('learnMem').style.display = learnSeg === 'mem' ? 'block' : 'none';
 }
-$('learnSel').onchange = () => { learnPart = $('learnSel').value; renderAll(); };
-$('segLec').onclick = () => { learnSeg = 'lec'; renderAll(); };
+$('learnSel').onchange = () => { memEditing = false; learnPart = $('learnSel').value; renderAll(); };
+$('segLec').onclick = () => { memEditing = false; learnSeg = 'lec'; renderAll(); };
 $('segMem').onclick = () => { learnSeg = 'mem'; renderAll(); };
 try { $('memSplit').checked = localStorage.getItem(STORE_KEY + '_split') === '1'; } catch (e) {}
 $('memSplit').onchange = () => { try { localStorage.setItem(STORE_KEY + '_split', $('memSplit').checked ? '1' : '0'); } catch (e) {} renderAll(); };
@@ -1371,7 +1379,7 @@ $('learnMemView').onclick = (e) => {
   if (ed) {
     const sent = ed.closest('.sent'), part = findPart(d, learnPart);
     const p = part.paras[+sent.dataset.p], oldS = splitSentences(p.text)[+sent.dataset.s];
-    sent.innerHTML = '<textarea class="edbox"></textarea><span class="controls" style="margin:0 0 8px"><button class="primary small edok">Lưu câu</button><button class="small edno">Hủy</button>' + (p.orig != null ? '<button class="small edorig" title="Đưa cả đoạn về như bài gốc">Khôi phục đoạn gốc</button>' : '') + '</span>';
+    sent.innerHTML = '<textarea class="edbox"></textarea><span class="controls" style="margin:0 0 8px"><button class="primary small edok">Lưu câu</button><button class="small edno">Hủy</button>' + (p.orig ? '<button class="small edorig" title="Đưa cả đoạn về như bài gốc">Khôi phục đoạn gốc</button>' : '') + '</span>';
     const ta = sent.querySelector('textarea'); ta.value = oldS; ta.focus();
     sent.querySelector('.edno').onclick = () => renderAll();
     sent.querySelector('.edok').onclick = () => {
@@ -1383,6 +1391,74 @@ $('learnMemView').onclick = (e) => {
     if (ro) ro.onclick = () => { if (!confirm('Đưa cả đoạn này về như bài gốc? Các câu đã sửa trong đoạn sẽ mất.')) return; replaceSentence(d, p.text, p.orig); save(); renderAll(); };
   }
 };
+
+/* Sửa cả phần: thêm / xóa câu, đoạn, slide. Phần thêm tô vàng, phần xóa mất khỏi nội dung nói */
+let memEditing = false;
+// các đoạn (trong doc.paras) thuộc phần đang học
+function partDocIdx(doc, part) {
+  if (part.id === 'all') return doc.paras.map((p, i) => (p.kind !== 'note' ? i : -1)).filter((i) => i >= 0);
+  return [...new Set(part.paras.map((x) => x.di).filter((i) => i != null && doc.paras[i]))].sort((a, b) => a - b);
+}
+function renderMemEditor(doc, part) {
+  if ($('memEditBox')) return;   // đang gõ dở: không vẽ lại
+  const ids = partDocIdx(doc, part);
+  const v = $('learnMemView');
+  v.innerHTML = '<p class="note" style="margin-top:0">Sửa thẳng trong ô dưới đây: gõ thêm câu hoặc đoạn mới, xóa bớt chỗ không cần. Mỗi đoạn cách nhau <b>một dòng trống</b>. Dòng bắt đầu bằng <b>##</b> là tiêu đề (vd: <code>## Slide 3 – Quick game</code>). Bấm Lưu: chữ thêm vào tự tô vàng, chỗ xóa mất khỏi nội dung nói, khi chấm và khi xuất Word.</p>'
+    + '<textarea id="memEditBox" style="width:100%;min-height:420px;font:inherit;font-size:17px;line-height:1.6;padding:12px"></textarea>'
+    + '<div class="controls"><button class="primary" id="memEditSave">💾 Lưu</button><button id="memEditCancel">Hủy</button><span class="muted" id="memEditInfo"></span></div>';
+  const ta = $('memEditBox');
+  ta.value = ids.map((i) => (doc.paras[i].h ? '## ' : '') + doc.paras[i].text).join('\n\n');
+  ta.style.height = Math.max(420, Math.min(window.innerHeight * 0.75, ta.scrollHeight + 20)) + 'px';
+  $('memEditCancel').onclick = () => { memEditing = false; renderAll(); };
+  $('memEditSave').onclick = () => {
+    const r = applyPartEdit(doc, ids, ta.value);
+    memEditing = false; save(); renderAll();
+    showMsg('Đã lưu: ' + r.add + ' đoạn mới, ' + r.del + ' đoạn xóa, ' + r.chg + ' đoạn sửa. Dùng luôn khi chấm và khi xuất Word.', 'info');
+  };
+}
+function simWords(a, b) {
+  const A = new Set(a.split(/\s+/).map(norm).filter(Boolean)), B = new Set(b.split(/\s+/).map(norm).filter(Boolean));
+  if (!A.size || !B.size) return 0;
+  let c = 0; for (const x of A) if (B.has(x)) c++;
+  return c / Math.min(A.size, B.size);
+}
+function applyPartEdit(doc, ids, raw) {
+  const news = raw.replace(/\r/g, '').split(/\n\s*\n/).map((t) => t.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean)
+    .map((t) => /^#+\s*/.test(t) ? { h: true, text: t.replace(/^#+\s*/, '') } : { h: false, text: t }).filter((x) => x.text);
+  const olds = ids.map((i) => doc.paras[i]);
+  const matchOf = new Map(), lead = [];   // đoạn cũ -> {np, after:[đoạn mới chèn sau]}
+  let j = 0, last = null, chg = 0, add = 0;
+  for (const n of news) {
+    let k = -1;
+    for (let q = j; q < olds.length && q < j + 6; q++) {
+      const o = olds[q];
+      if (o.h === n.h && (o.text === n.text || simWords(o.orig || o.text, n.text) >= 0.5 || simWords(o.text, n.text) >= 0.5)) { k = q; break; }
+    }
+    if (k >= 0) {
+      const o = olds[k], np = Object.assign({}, o, { text: n.text });
+      if (n.text !== o.text) { chg++; if (np.orig == null) np.orig = o.text; if (np.text === np.orig) delete np.orig; }
+      last = { np, after: [] }; matchOf.set(o, last); j = k + 1;
+    } else {
+      const np = { text: n.text, h: n.h, kind: 'speech', orig: '' };   // đoạn mới: cả đoạn tô vàng
+      add++;
+      (last ? last.after : lead).push(np);
+    }
+  }
+  const idSet = new Set(ids), out = [];
+  let del = 0;
+  doc.paras.forEach((p, i) => {
+    if (i === ids[0]) out.push(...lead);
+    if (!idSet.has(i)) { out.push(p); return; }
+    const m = matchOf.get(p);
+    if (!m) { del++; return; }
+    out.push(m.np, ...m.after);
+  });
+  if (!ids.length) out.push(...lead);
+  doc.paras = out;
+  if (doc.plan) rebuildPlan(doc);
+  return { add, del, chg };
+}
+$('btnMemEdit').onclick = () => { memEditing = true; renderAll(); setTimeout(() => { const t = $('memEditBox'); if (t) t.focus(); }, 50); };
 
 /* Từ của tôi */
 function vocabMd(d) {
