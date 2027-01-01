@@ -1,0 +1,30 @@
+{
+    "name":  "Trạm học 90 phút",
+    "short_name":  "Trạm học 90",
+    "description":  "Mỗi ngày 90 phút: tiếng Anh 4 kỹ năng, ứng xử, phản xạ, chụp ảnh và phòng game từ vựng.",
+    "lang":  "vi",
+    "id":  "./",
+    "start_url":  "./",
+    "scope":  "./",
+    "display":  "standalone",
+    "background_color":  "#0d1312",
+    "theme_color":  "#0d1312",
+    "icons":  [
+                  {
+                      "src":  "icon-192.png",
+                      "sizes":  "192x192",
+                      "type":  "image/png"
+                  },
+                  {
+                      "src":  "icon-512.png",
+                      "sizes":  "512x512",
+                      "type":  "image/png"
+                  },
+                  {
+                      "src":  "icon-512.png",
+                      "sizes":  "512x512",
+                      "type":  "image/png",
+                      "purpose":  "maskable"
+                  }
+              ]
+}

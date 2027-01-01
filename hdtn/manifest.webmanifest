@@ -1,0 +1,30 @@
+{
+    "name":  "HĐTN lớp 6",
+    "short_name":  "HĐTN 6",
+    "description":  "Trò chơi cho tiết Hoạt động trải nghiệm, hướng nghiệp lớp 6.",
+    "lang":  "vi",
+    "id":  "./",
+    "start_url":  "./",
+    "scope":  "./",
+    "display":  "standalone",
+    "background_color":  "#963e14",
+    "theme_color":  "#963e14",
+    "icons":  [
+                  {
+                      "src":  "icon-192.png",
+                      "sizes":  "192x192",
+                      "type":  "image/png"
+                  },
+                  {
+                      "src":  "icon-512.png",
+                      "sizes":  "512x512",
+                      "type":  "image/png"
+                  },
+                  {
+                      "src":  "icon-512.png",
+                      "sizes":  "512x512",
+                      "type":  "image/png",
+                      "purpose":  "maskable"
+                  }
+              ]
+}

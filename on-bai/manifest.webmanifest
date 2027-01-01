@@ -1,0 +1,30 @@
+{
+    "name":  "Ôn bài Tiếng Anh",
+    "short_name":  "Ôn bài",
+    "description":  "Trò chơi và đề ôn Tiếng Anh lớp 6 đến 9, có giọng đọc, chiếu TV hoặc dùng trên điện thoại.",
+    "lang":  "vi",
+    "id":  "./",
+    "start_url":  "./",
+    "scope":  "./",
+    "display":  "standalone",
+    "background_color":  "#0b3a3c",
+    "theme_color":  "#0b3a3c",
+    "icons":  [
+                  {
+                      "src":  "icon-192.png",
+                      "sizes":  "192x192",
+                      "type":  "image/png"
+                  },
+                  {
+                      "src":  "icon-512.png",
+                      "sizes":  "512x512",
+                      "type":  "image/png"
+                  },
+                  {
+                      "src":  "icon-512.png",
+                      "sizes":  "512x512",
+                      "type":  "image/png",
+                      "purpose":  "maskable"
+                  }
+              ]
+}
