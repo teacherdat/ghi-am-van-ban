@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trạm học 90 phút</title>
+<meta id="tram90-focus" name="tram90-focus" content="{&quot;on&quot;:false}">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: một máy chơi game học tập, vui nhưng gọn, nói chuyện như bạn đồng hành
+   IDEA: đồng hồ cà chua (pomodoro) — mặt đồng hồ đỏ, vòng nắng vàng chạy dần đến 90 phút
+   PICTURE: vòng đồng hồ lớn trên dải đỏ, có vạch 30/60/90, số giờ ở giữa
+   COLOUR and TYPE: đỏ cà chua chủ đạo, vàng nắng nhấn, mỗi khu một màu phẳng; Baloo 2 + Be Vietnam Pro
+   LAYOUT: dải đồng hồ trên cùng, 4 khu bài 2x2, tuần học + lịch sử, màn bài phủ toàn trang */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#1d1b1a,#f1ede9);--mute:light-dark(#6b625c,#a9a19a);--line:light-dark(#ece6e1,#2c2f33);--card:light-dark(#faf6f3,#1b1e22);--band:light-dark(#e8453c,#6e1f1a);--sun:#ffc83d;--ok:light-dark(#1f8a4c,#5fd394);--bad:light-dark(#c62828,#ff7b72);--okb:light-dark(#e6f6ec,#173326);--badb:light-dark(#fdeaea,#3a1c1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2","Be Vietnam Pro",sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 18px;font-weight:700}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px}
+.top{background:var(--band);color:#fff}
+.top h1{font-size:clamp(32px,4.5vw,48px)}
+.top .sub{opacity:.85;margin:6px 0 0}
+.clock{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;margin-top:20px}
+.ring{position:relative;width:min(100%,380px);aspect-ratio:1;margin:0 auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.big{font:800 clamp(40px,8vw,64px)/1 "Baloo 2",sans-serif;font-variant-numeric:tabular-nums}
+.ring .of{opacity:.85;font-size:15px}
+.ring .st{font-size:14px;margin-top:6px;font-weight:700;color:var(--sun)}
+.go{background:var(--sun);color:#3a2300;font-size:20px;padding:14px 28px;border-radius:18px;box-shadow:0 4px 0 #b88400}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #b88400}
+.ghost{background:rgba(255,255,255,.16);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+.stat{background:rgba(0,0,0,.16);border-radius:16px;padding:12px 14px}
+.stat b{display:block;font:800 28px/1.1 "Baloo 2",sans-serif}
+.stat span{font-size:13px;opacity:.9}
+.xp{height:10px;background:rgba(0,0,0,.2);border-radius:9px;overflow:hidden;margin-top:6px}.xp i{display:block;height:100%;background:var(--sun)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.note{font-size:13px;opacity:.85;margin-top:12px}
+.zones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}
+.zone{background:var(--card);border-radius:22px;overflow:hidden;display:flex;flex-direction:column}
+.zh{background:var(--z);color:var(--zi);padding:18px 20px;display:flex;gap:14px;align-items:center}
+.zh svg{width:44px;height:44px;flex:none}
+.zh h3{font-size:26px}
+.zone p{margin:14px 20px 4px;color:var(--mute)}
+.zone .meta{margin:0 20px;font-size:13px;color:var(--mute)}
+.zone .row{padding:14px 20px 20px;margin-top:auto}
+.zb{background:var(--z);color:var(--zi)}
+.chip{background:transparent;border:2px solid var(--z);color:var(--ink);padding:8px 14px}.chip.done{background:var(--z);color:var(--zi)}.chip.ready{border-style:solid;box-shadow:inset 0 0 0 1px var(--z)}
+h2.sec{font-size:32px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:8px}
+.wk{display:grid;gap:8px;margin-top:14px}
+.wk div{display:grid;grid-template-columns:4.5em minmax(0,1fr) 9em;gap:10px;align-items:center;font-size:14px}
+.wk s{display:block;height:18px;background:var(--line);border-radius:9px;overflow:hidden;text-decoration:none}
+.wk s i{display:block;height:100%;background:var(--band);border-radius:9px}
+.wk s i.t1{background:#e09f00}.wk s i.t2{background:#0f6f7c}.wk s i.t3{background:var(--ok)}
+.wk em b{font-weight:700;color:var(--ink)}
+.purse{display:flex;align-items:center;gap:12px;margin:14px 0 18px;font-size:18px}
+.coin{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe7a0,#ffc83d 55%,#c98d00);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);flex:none}
+.purse b{font:800 40px/1 "Baloo 2",sans-serif}
+.tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.tier{border-radius:16px;padding:12px 14px;background:var(--card);border:2px solid var(--line)}
+.tier b{display:block;font:800 22px/1.1 "Baloo 2",sans-serif}
+.tier.on{border-color:var(--tc);background:var(--tc);color:#fff}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.rw{background:var(--card);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.rw .n{font-weight:700}
+.rw .row{margin-top:auto;justify-content:space-between}
+.rw .del{background:transparent;color:var(--mute);padding:8px 10px;font-weight:600}
+.rw button:disabled{opacity:.45;cursor:default}
+.wk em{font-style:normal;text-align:right;white-space:nowrap;color:var(--mute)}
+.hist{list-style:none;padding:0;margin:14px 0 0}
+.hist li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.hist b{white-space:nowrap}
+details.box{background:var(--card);border-radius:18px;padding:16px 20px;margin-top:18px}
+details.box summary{font-weight:700;cursor:pointer;min-height:28px}
+textarea{width:100%;min-height:140px;resize:vertical}
+.muted{color:var(--mute);font-size:14px}
+#stage{position:fixed;inset:0;background:var(--bg);z-index:40;overflow-y:auto}
+.sbar{position:sticky;top:0;background:var(--z);color:var(--zi);z-index:2}
+.sbar .in{max-width:860px;margin:0 auto;padding:10px max(4vw,14px);display:flex;gap:12px;align-items:center}
+.sbar .t{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbar .mini{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.sbar button{background:rgba(0,0,0,.15);color:inherit;padding:8px 14px}
+.sbody{max-width:860px;margin:0 auto;padding:24px max(4vw,14px) 80px}
+.sbody h2{font-size:clamp(28px,4vw,40px)}
+.prog{display:flex;gap:6px;margin:18px 0}.prog i{flex:1;height:8px;border-radius:5px;background:var(--line)}.prog i.d{background:var(--z)}.prog i.c{background:var(--sun)}
+.ptext{background:var(--card);border-radius:16px;padding:16px 18px;white-space:pre-wrap;margin-top:12px;line-height:1.7}
+.q{font-size:19px;font-weight:600;white-space:pre-wrap;margin:8px 0 14px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:600;padding:14px 16px}
+.opt:hover:not(:disabled){border-color:var(--z)}
+.opt.ok{background:var(--okb);border-color:var(--ok)}.opt.bad{background:var(--badb);border-color:var(--bad)}
+.opt:disabled{cursor:default}
+.ex{border-radius:16px;padding:14px 16px;margin-top:14px;background:var(--card);white-space:pre-wrap}
+.ex.ok{background:var(--okb)}.ex.bad{background:var(--badb)}
+.pri{background:var(--z);color:var(--zi)}
+.sec2{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.tbar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:4px 0 12px}.tbar i{display:block;height:100%;background:var(--bad);width:100%}
+.score{font:800 clamp(56px,12vw,96px)/1 "Baloo 2",sans-serif;color:var(--z)}
+.load{display:grid;place-items:center;text-align:center;padding:60px 0;gap:14px}
+.dot{width:56px;height:56px;border-radius:50%;border:6px solid var(--line);border-top-color:var(--z);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.dot{animation:none}}
+.pick{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;margin-top:10px}
+.pc{background:var(--card);border-radius:20px;padding:18px 20px;display:flex;flex-direction:column;gap:6px;border:2px solid var(--line)}
+.pc.big{background:var(--z);color:var(--zi);border-color:var(--z)}.pc.big .muted{color:inherit;opacity:.8}
+.pc b{font:800 clamp(28px,4vw,40px)/1.05 "Baloo 2",sans-serif}
+.hud{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:var(--card);border-radius:14px;padding:10px 14px;font-size:15px;margin-bottom:8px}
+.hearts{display:flex;gap:6px}.hearts i{width:22px;height:20px;background:var(--line);clip-path:path('M11 19 1.6 9.6a5 5 0 0 1 7-7L11 5l2.4-2.4a5 5 0 0 1 7 7z')}.hearts i.on{background:#e8453c}
+.life{padding:6px 12px;min-height:36px;background:var(--z);color:var(--zi);font-size:14px}.life:disabled{opacity:.35;cursor:default}
+.ladder{display:flex;gap:4px;margin:0 0 10px}.ladder i{flex:1;height:10px;border-radius:5px;background:var(--line)}.ladder i.up{background:var(--sun)}.ladder i.cur{outline:2px solid var(--z)}.ladder i.safe{box-shadow:inset 0 -3px 0 #1f8a4c}
+.aud{font-weight:400;color:var(--mute);font-size:14px}
+.wheel{width:min(300px,80vw);margin:10px auto}.wheel svg{width:100%;height:auto;display:block}
+.match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.match>div{display:grid;gap:10px;align-content:start}
+.mt{text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:600;font-size:15px;padding:12px}
+.mt.sel{border-color:var(--z);background:var(--bg)}.mt.ok{background:var(--okb);border-color:var(--ok)}.mt.bad{background:var(--badb);border-color:var(--bad)}.mt:disabled{cursor:default}
+.cz{font-size:15px;padding:4px 6px;margin:2px;border-width:2px}.cz.ok{border-color:var(--ok);background:var(--okb)}.cz.bad{border-color:var(--bad);background:var(--badb)}.fix{color:var(--ok)}
+.card{background:var(--card);border-radius:20px;padding:22px;border:2px solid var(--line)}.card hr{border:0;border-top:2px dashed var(--line);margin:16px 0}
+@media(max-width:600px){.pick,.match{grid-template-columns:minmax(0,1fr)}}
+.drop{display:grid;place-items:center;gap:12px;min-height:200px;border:3px dashed var(--line);border-radius:20px;cursor:pointer;padding:18px;text-align:center;background:var(--card)}
+.drop.over{border-color:var(--z)}.drop img{max-height:380px;max-width:100%;border-radius:12px}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:16px}.cmp figure{margin:0}.cmp figcaption{margin-bottom:6px}
+.cmp img,.cmp canvas{width:100%;height:auto;border-radius:14px;display:block}
+.gridov{position:relative}.gridov::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:14px;background:linear-gradient(to right,transparent calc(33.33% - 1px),rgba(255,255,255,.75) calc(33.33% - 1px),rgba(255,255,255,.75) calc(33.33% + 1px),transparent calc(33.33% + 1px),transparent calc(66.66% - 1px),rgba(255,255,255,.75) calc(66.66% - 1px),rgba(255,255,255,.75) calc(66.66% + 1px),transparent calc(66.66% + 1px)),linear-gradient(to bottom,transparent calc(33.33% - 1px),rgba(255,255,255,.75) calc(33.33% - 1px),rgba(255,255,255,.75) calc(33.33% + 1px),transparent calc(33.33% + 1px),transparent calc(66.66% - 1px),rgba(255,255,255,.75) calc(66.66% - 1px),rgba(255,255,255,.75) calc(66.66% + 1px),transparent calc(66.66% + 1px))}.gridov.off::after{display:none}
+.sls{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 20px;margin-top:12px}
+.sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:14px}.sl input{padding:0;border:0;accent-color:var(--z)}.sl b{text-align:right}
+.h3{font-size:24px;margin:14px 0 6px}
+@media(max-width:600px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.obsfig{margin:0 0 6px}.obsfig img{width:100%;max-height:70vh;object-fit:contain;background:var(--card);border-radius:16px;cursor:zoom-in;display:block;transition:opacity .4s}
+.obsfig img.big{max-height:none;cursor:zoom-out}.obsfig img.gone{opacity:0;pointer-events:none}.obsfig figcaption{margin-top:6px;font-size:13px}.obsfig a{color:inherit}
+.thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 20px 4px;cursor:pointer}.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+.fset{display:grid;gap:10px;margin:12px 20px 0;font-size:15px}.fset label{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fset input[type=text],.fset input:not([type]),.fset select{flex:1 1 200px}
+.fhow{margin:12px 20px 18px;font-size:14px}.fhow summary{cursor:pointer;font-weight:700}.fhow ol{padding-left:20px;margin:8px 0 0}
+.olog{list-style:none;padding:0;margin:4px 0 0}.olog li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);font-size:14px}.olog .del{background:transparent;color:var(--mute);padding:6px 8px;min-height:36px;font-weight:600}
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:14px 18px;border-radius:16px;max-width:min(92vw,520px);display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#toast button{background:var(--sun);color:#3a2300;padding:8px 14px;flex:none}
+.set{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-top:14px;font-size:14px}
+.set label{display:flex;gap:8px;align-items:center}
+@media(max-width:760px){.clock,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.zones{grid-template-columns:minmax(0,1fr)}.tiers{grid-template-columns:minmax(0,1fr)}.stat b{font-size:22px}}
+</style><link rel="stylesheet" href="kho/game.css"><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Trạm học 90">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#0d1312"><meta name="format-detection" content="telephone=no">
+<style>html{-webkit-text-size-adjust:100%}button,a,label,select,input{touch-action:manipulation}body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom)}.ios input:not([type=checkbox]):not([type=radio]):not([type=range]),.ios select,.ios textarea{font-size:max(16px,1em)}.khong-full [data-a=full],.khong-full [data-a=rzfull]{display:none!important}@media(max-width:600px){#toast{width:max-content;max-width:calc(100vw - 32px)}}#stage{padding-bottom:env(safe-area-inset-bottom)}.sbar{padding-top:env(safe-area-inset-top)}#pwa-o{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}</style>
+<script>window.PWA={id:"tram-hoc",ten:"Trạm học 90 phút",kho:"tram-hoc-nang",nang:["kho/lv_bennett01.mp3","kho/lv_bennett07.mp3","kho/voa_2688277.mp3","kho/voa_4656574.mp3","kho/voa_7816325.mp3","kho/voa_7835956.mp3","kho/voa_7886988.mp3","kho/voa_7963076.mp3","kho/voa_7963085.mp3","kho/voa_7979682.mp3","kho/voa_7979814.mp3","kho/voa_7980848.mp3","kho/voa_8003108.mp3"],nangMB:34}</script><script src="pwa.js"></script></head><body>
+
+<header class="top band"><div class="wrap">
+  <div class="hdr"><div><h1>Trạm học 90 phút</h1>
+  <p class="sub">Mỗi ngày tối thiểu 1 giờ 30 phút. Vào chơi hay vào học thì đồng hồ đều chạy.</p></div><div class="skinbar" id="skins"></div></div>
+  <div class="clock">
+    <div class="ring">
+      <svg viewBox="0 0 220 220" aria-hidden="true">
+        <circle cx="110" cy="110" r="96" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="16"/>
+        <circle id="arc" cx="110" cy="110" r="96" fill="none" stroke="#ffc83d" stroke-width="16" stroke-linecap="round" stroke-dasharray="603.19" stroke-dashoffset="603.19"/>
+        <g stroke="#fff" stroke-width="3" opacity=".7"><line x1="206" y1="110" x2="214" y2="110" transform="rotate(120 110 110)"/><line x1="206" y1="110" x2="214" y2="110" transform="rotate(240 110 110)"/></g>
+      </svg>
+      <div class="mid"><div class="big" id="big">0:00:00</div><div class="of">trên mục tiêu 1:30:00</div><div class="st" id="st">Chưa bắt đầu</div></div>
+    </div>
+    <div>
+      <div class="row"><button class="go" id="go">Bắt đầu học</button><button class="ghost" id="add10" title="Cộng thời gian học ngoài app">+10 phút</button><button class="ghost" id="sub10">−10 phút</button></div>
+      <div class="stats">
+        <div class="stat"><b id="left">30</b><span id="leftL">phút nữa tới mốc Hoàn thành</span></div>
+        <div class="stat"><b id="coinT">0</b><span>xu đang có</span></div>
+        <div class="stat"><b id="streak">0</b><span>ngày liền đủ giờ</span></div>
+        <div class="stat"><b id="lvl">Lv 1</b><span id="xpt">0 XP</span><div class="xp"><i id="xpb" style="width:0"></i></div></div>
+      </div>
+      <div class="set">
+        <label>Chuông nhắc lúc <input type="time" id="remind" value="20:00"></label>
+        <label><input type="checkbox" id="autop" checked> Tự dừng khi rời app</label>
+      </div>
+      <div class="set"><label>Tên bạn trong bài <input id="tenT" maxlength="20" style="width:8em"></label></div><div id="pwa-o" data-nut="ghost"></div><p class="note" id="sync">Đã lưu trên máy này.</p>
+    </div>
+  </div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <h2 class="sec">Nhiệm vụ hôm nay</h2>
+  <p class="muted">Xong cả 3 nhiệm vụ được thưởng 1 xu.</p>
+  <div class="quests" id="quests"></div>
+  <h2 class="sec">Phòng game</h2>
+  <p class="muted" id="words"></p>
+  <div class="mybar"><span><b>Từ của tôi</b><br><span class="muted" id="myn"></span></span><button class="cta" data-mine>Thêm từ của tôi</button></div>
+  <div class="mybar"><span><b>Kho từ</b><br><span class="muted" id="bkh"></span></span><button class="cta2" data-book>Xem kho từ</button></div>
+  <div class="games" id="games"></div>
+  <h2 class="sec">Chọn khu để học</h2>
+  <p class="muted" id="aiNote">Bài có sẵn trong máy, mỗi lần vào học app đưa bài chưa học trước. Muốn thêm từ vựng thì vào Từ của tôi, muốn thêm bài thì dán ở ô bên dưới.</p>
+  <p id="dayNote" style="font-weight:700"></p>
+  <div class="zones" id="zones"></div>
+
+  <details class="box"><summary>Thêm bài mới vào các khu (không bắt buộc)</summary>
+    <p class="muted">Chọn khu, bấm "Chép câu lệnh soạn bài" rồi dán câu lệnh đó vào công cụ soạn bài bạn hay dùng. Công cụ trả về một đoạn JSON, bạn dán vào ô dưới và bấm "Chơi bài này". Không dùng mục này thì app vẫn chạy đủ.</p>
+    <div class="row"><select id="imz"></select><button class="sec2" id="cpy">Chép câu lệnh soạn bài</button></div>
+    <textarea id="cpyBox" hidden readonly style="margin-top:10px;min-height:120px"></textarea>
+    <textarea id="imp" placeholder='Dán JSON vào đây, dạng {"title": ..., "items": [...]}' style="margin-top:10px"></textarea>
+    <div class="row" style="margin-top:10px"><button class="pri" id="play" style="--z:#e8453c;--zi:#fff">Chơi bài này</button><span class="muted" id="impMsg"></span></div>
+  </details>
+
+  <div class="two" style="margin-top:36px">
+    <section><h2 class="sec">7 ngày qua</h2><div class="wk" id="wk"></div></section>
+    <section><h2 class="sec">Bài đã học</h2><ul class="hist" id="hist"></ul></section>
+  </div>
+  <h2 class="sec" style="margin-top:40px">Huy hiệu</h2><div class="badges" id="badges"></div>
+  <section>
+    <h2 class="sec">Mốc hôm nay và phần thưởng</h2>
+    <div class="tiers" id="tiers"></div>
+    <p class="muted">Đủ 7 ngày Excellent liền: thưởng thêm 5 xu. Phần thưởng bên dưới là do bạn tự đặt; đủ xu thì đổi, rồi tự thưởng cho mình ngoài đời.</p>
+    <div class="purse"><span class="coin" aria-hidden="true"></span><span><b id="coins">0</b> xu</span></div>
+    <div class="shop" id="rw"></div>
+    <form id="addRw" class="row" style="margin-top:14px"><input id="rwN" maxlength="80" placeholder="Phần thưởng mới, ví dụ: đi cà phê với bạn" style="flex:1 1 240px"><input id="rwC" type="number" min="1" max="999" value="10" style="width:6.5em" aria-label="Giá (xu)"><button class="pri" style="--z:#e8453c;--zi:#fff">Thêm</button></form>
+    <ul class="hist" id="rdm"></ul>
+  </section>
+</div></main>
+
+<div id="stage" hidden></div>
+<div id="toast" hidden><span id="tmsg"></span><button id="tok">OK</button></div>
+
+<script src="kho/voa.js"></script><script src="kho/sach.js"></script><script src="kho/kho.js"></script><script src="kho/tu.js"></script><script src="kho/tu2.js"></script><script src="kho/art.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const TEN=()=>{try{return localStorage.getItem('tram90-ten')||'Nam'}catch(e){return'Nam'}},dien=s=>String(s??'').replace(//g,TEN()),esc=s=>dien(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GOAL=90*60, CIRC=603.19;
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>key(new Date());
+const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+const ZONES=[
+ {id:'ungxu',name:'Đối nhân xử thế',sub:'Tình huống với đồng nghiệp, cấp trên, phụ huynh, gia đình. Chọn cách xử lý khéo nhất.',z:'#b8480f',zi:'#fff',
+  icon:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M6 10h24v14H16l-6 6v-6H6z"/><path d="M34 18h8v14h-4v6l-6-6H20v-4"/></svg>'},
+ {id:'docvi',name:'Đọc vị con người',sub:'Đọc tình huống tả bằng lời, hoặc quan sát ảnh thật: đoán chuyện đang xảy ra, tính cách, sở thích, thói quen của người trong ảnh.',z:'#6741d9',zi:'#fff',
+  icon:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 24s7-13 20-13 20 13 20 13-7 13-20 13S4 24 4 24z"/><circle cx="24" cy="24" r="6"/></svg>'},
+ {id:'eng',name:'English 4 kỹ năng',sub:'Nghe có giọng đọc, nói có ghi âm, đọc hiểu, viết có chấm bài.',z:'#0f6f7c',zi:'#fff',
+  icon:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M6 38 15 10h2l9 28M10 28h12"/><path d="M30 24c2-3 12-3 12 3v11M42 31c-4-1-12-1-12 4s10 4 12-1"/></svg>'},
+ {id:'phanxa',name:'Phản xạ giao tiếp',sub:'Đồng nghiệp vừa nói một câu, bạn có vài giây để đáp sao cho tự nhiên và khéo.',z:'#e09f00',zi:'#2b1d00',
+  icon:'<svg viewBox="0 0 48 48" fill="currentColor"><path d="M27 4 9 28h12l-3 16 18-24H24z"/></svg>'},
+ {id:'anh',name:'Chụp ảnh như thợ',sub:'Chọn ảnh bạn chụp: máy đo sáng, nét, độ nghiêng, bố cục, chỉ cách chụp lại, kèm bản chỉnh sẵn của chính bức đó.',z:'#2457c5',zi:'#fff',
+  icon:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M5 15h9l3-5h14l3 5h9v23H5z"/><circle cx="24" cy="26" r="7"/></svg>'},
+ {id:'khac',name:'Khác',sub:'Thời gian tập trung làm việc khác bằng Forest. Trồng xong một cây thì bấm cộng số phút ở đây, giờ đó được tính vào 90 phút hôm nay.',z:'#2b2b2b',zi:'#fff',
+  icon:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M24 4 8 10v12c0 10 7 18 16 22 9-4 16-12 16-22V10z"/><path d="M16 24l6 6 10-12"/></svg>'}
+];
+const ZM=Object.fromEntries(ZONES.map(z=>[z.id,z]));
+const MODES={listen:'Nghe',speak:'Nói',read:'Đọc',write:'Viết'};
+
+/* ---------- lưu trữ ---------- */
+let S={days:{},xp:0,hist:[],seen:[],gd:'',remind:'20:00',autoPause:true,coins:0,tiers:{},redeemed:[],ts:0,focus:{on:false,mode:'goal',sites:['youtube.com']},fday:'',other:{},olog:[],rewards:[{n:'Xem 1 tập phim mà không thấy có lỗi',c:6},{n:'Một ly trà sữa',c:12},{n:'Ngủ nướng sáng Chủ nhật',c:18},{n:'Mua một cuốn sách mình thích',c:40}]};
+const TIERS=[{s:1800,lv:1,name:'Hoàn thành',xp:15,coin:1,col:'#e09f00'},{s:3600,lv:2,name:'Good',xp:30,coin:2,col:'#0f6f7c'},{s:5400,lv:3,name:'Excellent',xp:50,coin:3,col:'#1f8a4c'}];
+const tierOf=s=>TIERS.filter(t=>s>=t.s).length;
+try{const v=JSON.parse(localStorage.getItem('tram90')||'null');if(v&&typeof v==='object')S=Object.assign(S,v)}catch(e){}
+let dirty=false;
+const saveLocal=()=>{try{localStorage.setItem('tram90',JSON.stringify(S))}catch(e){}};
+const mark=()=>{dirty=true;S.ts=Date.now();saveLocal()};
+function flush(){saveLocal();dirty=false}
+
+/* ---------- âm thanh & thông báo ---------- */
+let ac=null;
+function ensureAC(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+function chime(notes,rep=1){
+  if(!ac||(rep===1&&window.TRAM_GAME&&TRAM_GAME.muted()))return;let t=ac.currentTime+.05;
+  for(let r=0;r<rep;r++){for(const f of notes){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.4);t+=.18}t+=.35}
+}
+let toastT=null;
+function toast(msg,stay){$('#tmsg').textContent=msg;$('#toast').hidden=false;clearTimeout(toastT);if(!stay)toastT=setTimeout(()=>$('#toast').hidden=true,7000)}
+$('#tok').onclick=()=>{$('#toast').hidden=true;document.title='Trạm học 90 phút'};
+function alarm(msg,big){chime(big?[523,659,784,1047]:[660,880],big?3:1);toast(msg,big);if(document.hidden||big)document.title='(!) '+msg}
+
+/* ---------- đồng hồ ---------- */
+let running=false,last=0,hidePaused=false,remindedDay='';
+function setRun(on){
+  running=on;last=Date.now();if(on&&S.fday!==today()){S.fday=today();mark()}
+  $('#go').textContent=on?'Tạm dừng':(S.days[today()]?'Học tiếp':'Bắt đầu học');
+  const sb=$('#sRun');if(sb)sb.textContent=on?'Dừng giờ':'Chạy giờ';
+  if(!on)flush();
+  paint();
+}
+function addTime(n){
+  const k=today(),before=S.days[k]||0,after=Math.max(0,before+n);S.days[k]=after;mark();
+  if(n>0)award(after,k);
+}
+function award(sec,k){
+  const got=S.tiers[k]||0;let msg='',lv=0;
+  for(const t of TIERS){if(sec>=t.s&&got<t.lv){S.xp+=t.xp;S.coins=(S.coins||0)+t.coin;lv=t.lv;msg=`${t.name}! +${t.xp} XP, +${t.coin} xu`}}
+  if(!lv)return;
+  S.tiers[k]=lv;
+  if(lv===3){S.gd=k;const st=streak();if(st&&st%7===0){S.coins+=5;msg+=` · ${st} ngày Excellent liền, thưởng thêm 5 xu!`}}
+  const nx=TIERS[lv];if(nx)msg+=` · Thêm ${Math.round((nx.s-sec)/60)} phút nữa là ${nx.name}.`;
+  mark();flush();alarm(msg,lv===3);if(lv<3)chime(lv===2?[523,659,784]:[660,880]);renderHome();
+}
+function tick(){
+  if(running){const now=Date.now(),d=Math.floor((now-last)/1000);if(d>=1){last+=d*1000;if(d<=120)addTime(d)}}
+  paint();
+}
+function paint(){
+  const s=S.days[today()]||0;
+  $('#big').textContent=fmt(s);
+  $('#arc').style.strokeDashoffset=CIRC*(1-Math.min(1,s/GOAL));
+  const tv=tierOf(s),nx=TIERS[tv];
+  if(nx){$('#left').textContent=Math.ceil((nx.s-s)/60);$('#leftL').textContent='phút nữa tới mốc '+nx.name}else{$('#left').textContent=Math.floor((s-GOAL)/60);$('#leftL').textContent='phút vượt mốc Excellent'}
+  $('#st').textContent=(tv?TIERS[tv-1].name:(running?'Đang đếm giờ':'Đang dừng'))+(tv&&!running?' · đang dừng':'');
+  const m=$('#mini');if(m)m.textContent=fmt(s)+(running?'':' (dừng)');
+  focusSignal();
+}
+/* ---------- chế độ tập trung (gửi tín hiệu cho tiện ích Cốc Cốc) ---------- */
+function focusActive(){return false;const f=S.focus||{};if(!f.on)return false;if(running||hidePaused)return true;return f.mode==='goal'&&S.fday===today()&&(S.days[today()]||0)<GOAL}
+let lastSig='';
+function focusSignal(){
+  const s=S.days[today()]||0,sig=JSON.stringify({on:focusActive(),sites:(S.focus&&S.focus.sites)||['youtube.com'],left:Math.max(0,Math.ceil((GOAL-s)/60)),done:Math.floor(s/60)});
+  if(sig!==lastSig){lastSig=sig;const m=document.getElementById('tram90-focus');if(m)m.setAttribute('content',sig);const fs=$('#fState');if(fs)fs.textContent=focusActive()?'Đang chặn':'Không chặn'}
+}
+function streak(){let n=0;const d=new Date();if((S.days[key(d)]||0)<GOAL)d.setDate(d.getDate()-1);while((S.days[key(d)]||0)>=GOAL){n++;d.setDate(d.getDate()-1)}return n}
+function checkRemind(){
+  const now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'),k=today(),s=S.days[k]||0;
+  if(S.remind&&hm>=S.remind&&remindedDay!==k&&s<GOAL){remindedDay=k;alarm('Đến giờ học rồi! Hôm nay còn '+Math.ceil((GOAL-s)/60)+' phút nữa mới đủ.',true)}
+}
+setInterval(tick,1000);setInterval(checkRemind,20000);setInterval(()=>{if(dirty)flush()},90000);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){if(S.autoPause&&running){hidePaused=true;setRun(false)}flush()}
+  else if(hidePaused){hidePaused=false;toast('Đồng hồ đã tự dừng khi cửa sổ bị ẩn. Bấm "Học tiếp" để chạy lại.')}
+});
+window.addEventListener('pagehide',()=>flush());
+document.addEventListener('click',ensureAC,{capture:true});
+$('#go').onclick=()=>setRun(!running);
+$('#add10').onclick=()=>{addTime(600);renderHome()};
+$('#sub10').onclick=()=>{addTime(-600);renderHome()};
+$('#remind').onchange=e=>{S.remind=e.target.value;remindedDay='';mark();flush()};
+$('#autop').onchange=e=>{S.autoPause=e.target.checked;mark();flush()};
+$('#rw').addEventListener('click',e=>{
+  const r=e.target.closest('[data-rd]'),d=e.target.closest('[data-del]');
+  if(r){const it=S.rewards[+r.dataset.rd];if(!it||(S.coins||0)<+it.c)return;S.coins-=+it.c;S.redeemed.push({n:it.n,d:today()});S.redeemed=S.redeemed.slice(-50);mark();flush();chime([523,659,784,1047]);toast(`Đã đổi "${it.n}". Tự thưởng cho mình đi, xứng đáng mà!`);renderHome()}
+  else if(d){S.rewards.splice(+d.dataset.del,1);mark();flush();renderHome()}
+});
+$('#addRw').addEventListener('submit',e=>{e.preventDefault();const n=$('#rwN').value.trim(),c=Math.max(1,Math.min(999,Math.round(+$('#rwC').value||0)));if(!n)return;S.rewards.push({n,c});$('#rwN').value='';mark();flush();renderHome()});
+
+/* ---------- trang chủ ---------- */
+function zbar(id){const ks=id==='eng'?Object.keys(MODES):KEYS.includes(id)?[id]:null;if(!ks)return '';const a=ks.reduce((n,k)=>n+bank(k).length,0),b=a-ks.reduce((n,k)=>n+bankNew(k).length,0);return `<div class="zbar" title="Đã học ${b}/${a} bài"><i style="width:${b/a*100}%"></i></div>`}
+function lastOf(z){return S.hist.filter(h=>h.z===z)}
+function renderHome(){
+  $('#streak').textContent=streak();
+  const lv=Math.floor(S.xp/300)+1;$('#lvl').textContent='Lv '+lv;$('#xpt').textContent=S.xp+' XP';$('#xpb').style.width=(S.xp%300)/3+'%';
+  $('#remind').value=S.remind||'';$('#autop').checked=!!S.autoPause;
+  $('#zones').innerHTML=ZONES.map(z=>{
+    const h=lastOf(z.id),meta=h.length?`${h.length} bài · gần nhất ${h[h.length-1].p}%`:'Chưa học bài nào';
+    let btns,state='';
+    if(z.id==='khac'){const t=today(),om=(S.other||{})[t]||0,lg=(S.olog||[]).filter(x=>x.d===t);
+      state=`<div class="meta">Hôm nay đã tập trung việc khác: <b>${om} phút</b>${lg.length?' · '+lg.length+' cây':''}</div>
+      <div class="fset"><div class="row">${[25,30,45,60].map(m=>`<button class="chip" data-oth="${m}">+${m} phút</button>`).join('')}</div>
+      <div class="row"><input id="oMin" type="number" min="1" max="300" placeholder="Số phút" style="width:7em"><input id="oNote" maxlength="60" placeholder="Làm việc gì (không bắt buộc)" style="flex:1 1 160px"><button class="zb" data-oth="x">Thêm</button></div>
+      ${lg.length?`<ul class="olog">${lg.slice(-4).reverse().map(x=>`<li><span>+${x.m} phút${x.n?' · '+esc(x.n):''} <span class="muted">${esc(x.h)}</span></span><button class="del" data-oundo="${x.id}">Xoá</button></li>`).join('')}</ul>`:''}</div>
+      <p class="muted" style="margin:10px 20px 18px;font-size:13px">Mẹo: muốn chặn YouTube khi làm việc, bật danh sách chặn (Blocklist) trong cài đặt của tiện ích Forest.</p>`;
+      btns=''}
+    else if(z.id==='anh'){state=`<div class="meta">Thử thách hôm nay: <b>${esc(chalToday())}</b></div>`;btns=`<button class="zb" data-new="anh">Chọn ảnh</button>`}
+    else if(z.id==='eng'){btns=Object.entries(MODES).map(([m,l])=>{const s=dayState(m);return `<button class="chip ${s.c}" data-new="eng" data-m="${m}">${l} · ${s.t}</button>`}).join('')}
+    else if(z.id==='docvi'){const s=dayState(z.id),seen=(S.obsSeen||[]).length,th=OBS.filter(o=>!(S.obsSeen||[]).includes(o.id)).concat(OBS).slice(0,4);
+      state=`<div class="thumbs" data-new="obs">${th.map(o=>`<img src="img/p${o.id}.jpg" alt="" loading="lazy">`).join('')}</div><div class="meta">${OBS.length} ảnh thật để quan sát · đã xem ${Math.min(seen,OBS.length)} · bài chữ hôm nay: <b>${s.t}</b></div>`;
+      btns=`<button class="zb" data-new="obs">Quan sát ảnh thật</button><button class="chip" data-new="docvi">Bài tình huống chữ</button>`}
+    else{const s=dayState(z.id);state=`<div class="meta">Bài hôm nay: <b>${s.t}</b></div>`;btns=`<button class="zb" data-new="${z.id}">${s.c==='done'?'Học thêm bài mới':'Vào học'}</button>`}
+    return `<article class="zone" style="--z:${z.z};--zi:${z.zi}"><div class="zh">${z.icon}<h3>${z.name}</h3></div>${zbar(z.id)}<p>${z.sub}</p>${state}<div class="meta">${meta}</div><div class="row">${btns}</div></article>`}).join('');
+  $('#dayNote').textContent='Còn '+KEYS.reduce((n,k)=>n+bankNew(k).length,0)+' bài chưa học.';
+  const rows=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const s=S.days[key(d)]||0,p=Math.min(100,s/GOAL*100),tv=tierOf(s);
+    rows.push(`<div><span>${i?['CN','T2','T3','T4','T5','T6','T7'][d.getDay()]+' '+d.getDate():'Hôm nay'}</span><s><i class="t${tv}" style="width:${p}%"></i></s><em>${Math.floor(s/60)} phút${tv?' · <b>'+TIERS[tv-1].name+'</b>':''}</em></div>`)}
+  $('#wk').innerHTML=rows.join('');
+  const h=S.hist.slice(-8).reverse();
+  $('#hist').innerHTML=h.length?h.map(x=>`<li><span>${esc(x.t)}<br><span class="muted">${esc(ZM[x.z]?.name||'')}${x.m?' · '+esc(MODES[x.m]||''):''} · ${esc(x.d)}</span></span><b>${+x.p||0}%</b></li>`).join(''):'<li class="muted">Học xong bài đầu tiên sẽ hiện ở đây.</li>';
+  const ts=S.days[today()]||0;
+  $('#tiers').innerHTML=TIERS.map(t=>`<div class="tier ${ts>=t.s?'on':''}" style="--tc:${t.col}"><b>${t.name}</b>${t.s/60} phút · +${t.xp} XP · +${t.coin} xu${ts>=t.s?' · đã đạt':''}</div>`).join('');
+  $('#coins').textContent=S.coins||0;$('#coinT').textContent=S.coins||0;
+  $('#rw').innerHTML=(S.rewards||[]).map((r,i)=>`<div class="rw"><span class="n">${esc(r.n)}</span><span class="muted">${+r.c} xu</span><div class="row"><button class="pri" style="--z:#e8453c;--zi:#fff" data-rd="${i}" ${(S.coins||0)<+r.c?'disabled':''}>${(S.coins||0)<+r.c?'Còn thiếu '+(+r.c-(S.coins||0))+' xu':'Đổi thưởng'}</button><button class="del" data-del="${i}" aria-label="Xoá">Xoá</button></div></div>`).join('')||'<p class="muted">Chưa có phần thưởng nào, thêm ở ô bên dưới.</p>';
+  const rd=(S.redeemed||[]).slice(-5).reverse();
+  $('#rdm').innerHTML=rd.map(x=>`<li><span>Đã đổi: ${esc(x.n)}</span><b>${esc(x.d)}</b></li>`).join('');
+  $('#imz').innerHTML=ZONES.filter(z=>z.id!=='anh'&&z.id!=='khac').flatMap(z=>z.id==='eng'?Object.entries(MODES).map(([m,l])=>`<option value="eng:${m}">English · ${l}</option>`):[`<option value="${z.id}">${z.name}</option>`]).join('');
+  paint();if(window.TRAM_GAME)TRAM_GAME.home();
+}
+
+/* ---------- soạn bài ---------- */
+const SCHEMA='{"title":"tên bài ngắn","intro":"1 câu giới thiệu","passage":"","listen":false,"tip":"nguyên tắc rút ra sau bài","items":[{"kind":"mcq","q":"câu hỏi","options":["A","B","C","D"],"answer":0,"explain":"giải thích","next":"nếu đối phương nài tiếp thì nói gì (để trống nếu không cần)","say":"","timer":0},{"kind":"open","q":"đề tự trả lời","model":"câu trả lời mẫu / đáp án đúng","hint":"gợi ý","speak":false,"say":"","timer":0}]}';
+const SPEC={
+ ungxu:'KHU: Đối nhân xử thế NGOÀI ĐỜI THỰC, không phải đáp án sách giáo khoa hay bài giảng đạo đức. Người học muốn học cách người khéo ngoài đời thật sự làm: giữ được quyền lợi của mình (tiền, thời gian, công sức) mà không mất lòng ai, có chút mưu mẹo.\nNguyên tắc xác định đáp án đúng: (1) giữ thể diện cho cả hai bên; không giảng đạo lý, không ám chỉ đối phương sai, không nói kiểu "để khỏi mất tình cảm" (nghe như tát vào mặt người ta). (2) Từ chối gián tiếp theo tầng: tầng 1 hoãn hoặc né khéo để người biết ý tự rút ("để em xem lại rồi báo chị nha", "để em hỏi nhà em đã"); tầng 2, nếu họ nài, đưa lý do khách quan khó bắt bẻ; tầng 3 mới nói rõ, kèm một phần giúp nhỏ hơn hoặc gợi ý chỗ khác. (3) Được mượn "lá chắn": người thứ ba (vợ/chồng, bố mẹ giữ tiền, sếp chưa duyệt), quy định chung, kế hoạch có sẵn; lời nói dối vô hại được chấp nhận nếu không gây thiệt hại cho ai và khó bị lộ. (4) Bị giao việc thì thương lượng hạn, thương lượng phần việc thay vì từ chối thẳng. (5) Góp ý thì nói riêng, khen thì nói trước đông người. (6) Biết lúc nào nên nhún, lúc nào nên giữ, tuỳ vai vế (cấp trên, người lớn tuổi, ngang hàng, phụ huynh).\nCấu trúc bài: ĐÚNG 1 câu "mcq" đặt đầu tiên, rồi 4 câu "open". Câu mcq: 4 phương án gồm 1 cách khéo kiểu đời thực (đáp án đúng), 1 câu "chuẩn sách giáo khoa" nghe đúng nhưng dễ mất lòng, 1 cách cả nể chịu thiệt, 1 cách thẳng thừng hoặc nói dối lộ liễu; "explain" vì sao, giọng tự nhiên, không lên lớp; "next" câu nên nói nếu bị nài. 4 câu "open": mỗi câu một tình huống thật ở Việt Nam, khác nhau (đồng nghiệp, cấp trên, phụ huynh, học sinh, họ hàng, bạn bè, hàng xóm), kết thúc bằng " sẽ nói gì?"; "speak": true (người học nói hoặc gõ); "hint" 1 dòng; "model" là câu nói khéo kiểu đời thực, sau đó xuống dòng ghi "Nếu họ nài: ..." khi phù hợp. passage để trống.',
+ docvi:'KHU: Đọc vị con người qua quan sát. Mỗi câu tả thật chi tiết bằng lời một "bức ảnh" về một người (trang phục, phụ kiện, bàn làm việc, ngôn ngữ cơ thể, cách nói, ảnh đại diện và bài đăng mạng xã hội, đồ dùng, cách tiêu tiền, cách dùng thời gian), đủ nhiều dấu hiệu cùng chiều để có một kết luận rõ ràng. Cấu trúc bài: ĐÚNG 1 câu "mcq" đặt đầu tiên (hỏi suy đoán hợp lý nhất, "explain" chỉ rõ dấu hiệu nào nói lên điều gì), rồi 4 câu "open": tả một "bức ảnh" rồi hỏi cụ thể, ví dụ "Người này nhiều khả năng là kiểu người thế nào, thích gì, có thói quen gì? Dựa vào dấu hiệu nào?"; "speak": true. "model" là ĐÁP ÁN ĐÚNG của chuyên gia đọc vị, độc lập với câu trả lời của người học: nêu kết luận rõ ràng (tính cách, sở thích, thói quen nhiều khả năng nhất), liệt kê từng dấu hiệu dẫn tới kết luận, và 1 cách kiểm chứng nhanh ngoài đời. "hint": nên để ý chi tiết nào. Viết hoàn toàn bằng tiếng Việt, không yêu cầu trả lời bằng tiếng Anh. Không gắn tính cách với ngoại hình bẩm sinh, giới tính, vùng miền.',
+ phanxa:'KHU: Phản xạ giao tiếp ngoài đời. Người nói có thể là đồng nghiệp, tổ trưởng, phụ huynh, họ hàng, hàng xóm, bạn bè, người mới quen. Họ hỏi đủ thứ chuyện trên đời: người yêu, chừng nào cưới, lương thưởng, thu nhập, dạy thêm, dạy trung tâm, bố mẹ có giàu không, mua nhà mua xe chưa, ngoại hình, tăng cân, so sánh với người khác, khoe khoang, nhờ vả, mượn đồ, mỉa mai, chọc ghẹo, tò mò chuyện riêng. Chuyện dạy học chỉ chiếm tối đa 2 câu trong bài. Mỗi câu: "q" chỉ là bối cảnh 1 dòng (ai nói, ở đâu), KHÔNG chứa lời thoại; "say" là đúng câu người kia nói, văn nói tự nhiên giọng miền Nam, gọi người học là "", "em" hoặc "thầy" tuỳ vai, để máy đọc thành âm thanh. Cấu trúc: 5 câu "mcq" có "timer": 12, 4 cách đáp; đáp án đúng là cách người khéo ngoài đời đáp: tự nhiên, đùa lại nhẹ được, né câu hỏi riêng tư bằng câu trả lời chung chung hoặc lái sang chuyện khác, không giảng đạo lý, không phản pháo; trong các phương án sai có 1 câu "chuẩn sách giáo khoa" nghe đúng nhưng cứng; "explain" ngắn; "next" câu đáp nếu bị hỏi dồn. Rồi 3 câu "open" có "timer": 20 và "speak": true để người học tự nói câu đáp, kèm "model".',
+ listen:'KHU: English Listening. "passage": một đoạn nói tự nhiên 150-200 từ trình độ B2-C1 (độc thoại, hoặc hội thoại 2 người với mỗi lượt một dòng bắt đầu bằng tên như "Anna:" "Tom:"), "listen": true. 5 câu "mcq" bằng tiếng Anh (ý chính, chi tiết, suy luận, thái độ người nói, từ trong ngữ cảnh); "explain" bằng tiếng Việt, có trích cụm từ then chốt trong bài.',
+ read:'KHU: English Reading. "passage": bài đọc 250-330 từ B2-C1 (tâm lý, giáo dục, văn hoá, khoa học, công việc). "listen": false. 5 câu "mcq" bằng tiếng Anh (ý chính, chi tiết, suy luận, từ vựng, mục đích tác giả), "explain" tiếng Việt. Thêm 1 câu "open": tóm tắt bài trong 1-2 câu tiếng Anh, kèm "model".',
+ speak:'KHU: English Speaking. passage để trống. 3 câu "open" có "speak": true, kiểu IELTS: Part 1, Part 2 (cue card có gạch đầu dòng trong "q"), Part 3 thảo luận; "model" là câu trả lời mẫu band 7.5+, tự nhiên như người nói; "hint" là 3 cụm từ hay nên dùng.',
+ write:'KHU: English Writing. passage để trống. 2 câu "open": một bài viết thực tế (email hoặc tin nhắn công việc) 100-150 từ, một đoạn nêu quan điểm khoảng 150 từ; "hint" là dàn ý gợi ý; "model" là bài mẫu.'
+};
+const TOPICS={
+ ungxu:['được giao thêm việc ngoài giờ','đồng nghiệp hỏi mượn tiền','phụ huynh khó tính','học sinh cãi lại trước lớp','bất đồng trong họp tổ','được khen trước tập thể','từ chối lời mời nhậu','góp ý người lớn tuổi hơn','bị hiểu lầm, bị đồn sai','họ hàng hỏi chuyện riêng','nhận quà từ phụ huynh','đồng nghiệp nhận công của mình'],
+ docvi:['bàn làm việc','ảnh đại diện và bài đăng mạng xã hội','trang phục đi làm','cách vào phòng họp','cách cầm điện thoại khi nói chuyện','cách gọi món ở quán','tin nhắn Zalo','giày dép và túi xách','cách giữ đúng giờ','cách chia sẻ trong buổi tiệc'],
+ phanxa:['người yêu và chuyện cưới xin','lương, thưởng, thu nhập','dạy thêm, dạy trung tâm kiếm được nhiêu','bố mẹ làm gì, nhà có giàu không','mua nhà, mua xe chưa','tăng cân, ngoại hình','bị so sánh với anh chị em họ','họ hàng khoe con','bạn rủ đầu tư, chơi hụi','hàng xóm tò mò chuyện riêng','đồng nghiệp mỉa mai nhẹ','bị nhờ chở, nhờ mua đồ','đám cưới, đám giỗ, tiền mừng','chuyện điện thoại, đồ hiệu đang dùng'],
+ listen:['a podcast about habits','a phone call about a schedule change','a museum tour','a radio interview with a teacher','friends planning a trip','a short lecture on memory'],
+ read:['the science of sleep','why stories help us remember','remote work and loneliness','the history of tea','how kids learn languages','the psychology of first impressions'],
+ speak:['hometown','technology','work and study','food','travel','friendship','free time'],
+ write:['declining an invitation','asking a colleague for help','complaining politely','school uniforms','homework for teenagers','social media and young people']
+};
+function hint(k){
+  const h=S.hist.filter(x=>(x.m||x.z)===k).slice(-4);if(h.length<2)return 'Độ khó: vừa phải.';
+  const a=h.reduce((s,x)=>s+(+x.p||0),0)/h.length;
+  return a>=85?'Người học làm rất tốt các bài gần đây: tăng độ khó rõ rệt, phương án nhiễu tinh vi hơn.':a<60?'Người học đang gặp khó: giảm độ khó một chút, giải thích kỹ hơn.':'Độ khó: giữ như bài trước, có 1-2 câu khó.';
+}
+function buildPrompt(z,m){
+  const k=z==='eng'?m:z;
+  return `Bạn soạn MỘT bài học mới cho game tự học "Trạm học 90 phút".
+Người học: một giáo viên trẻ, muốn khéo léo hơn trong giao tiếp và tiến bộ tiếng Anh.
+Xưng hô trong tình huống: người khác gọi người học là "", "em" (người lớn tuổi hơn) hoặc "thầy", "thầy " (phụ huynh, học sinh); người học xưng "em" với người lớn tuổi hơn, "thầy" với học sinh. Người học là NAM: tuyệt đối không gọi người học là "cô" hay "chị". Trong đề, gọi người học là "".
+${SPEC[k]}
+${hint(k)}
+Chủ đề gợi ý lần này: ${pick(TOPICS[k])}.
+Không trùng các bài đã học: ${S.seen.slice(-30).join(' | ')||'(chưa có)'}.
+Chỉ trả về JSON hợp lệ, không markdown, không lời dẫn, đúng khuôn:
+${SCHEMA}
+Quy tắc: "answer" là chỉ số (0-3) của phương án đúng; "timer" là số giây (0 = không giới hạn); các phương án dài tương đương nhau; tiếng Việt có dấu, tự nhiên như người thật nói.`;
+}
+function norm(o){
+  if(!o||typeof o!=='object'||!Array.isArray(o.items))throw new Error('thiếu items');
+  const items=o.items.map(it=>{
+    if(!it||typeof it.q!=='string')return null;
+    if(it.kind==='mcq'){
+      const op=(it.options||[]).map(String),a=+it.answer;if(op.length<2||!(a>=0&&a<op.length))return null;
+      const ix=op.map((_,i)=>i).sort(()=>Math.random()-.5);
+      return{kind:'mcq',q:it.q,options:ix.map(i=>op[i]),answer:ix.indexOf(a),explain:String(it.explain||''),next:String(it.next||''),say:String(it.say||''),timer:+it.timer||0};
+    }
+    return{kind:'open',q:it.q,model:String(it.model||''),hint:String(it.hint||''),speak:!!it.speak,say:String(it.say||''),timer:+it.timer||0};
+  }).filter(Boolean);
+  if(!items.length)throw new Error('không có câu hợp lệ');
+  return{title:String(o.title||'Bài mới'),intro:String(o.intro||''),passage:String(o.passage||''),listen:!!o.listen,tip:String(o.tip||''),audio:/^kho\/[\w.-]+$/.test(o.audio||'')?o.audio:'',source:/^https:\/\//.test(o.source||'')?o.source:'',items};
+}
+const parse=t=>{const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('không thấy JSON');return norm(JSON.parse(t.slice(a,b+1)))};
+
+const STARTER={
+ ungxu:{title:'Từ chối mà không mất lòng',intro:'Một câu chọn đáp án, còn lại  tự nói hoặc tự gõ.',tip:'Ngoài đời, từ chối thường đi theo tầng: hoãn khéo trước, đưa lý do khách quan khi bị nài, nói rõ là bước cuối. Không ai mất mặt ở tầng nào.',items:[
+  {kind:'mcq',q:'Cô Hạnh cùng tổ nhắn riêng: "Em cho chị mượn 10 triệu đến cuối tháng nhé, nhà chị có việc gấp."  có tiền tiết kiệm nhưng không muốn cho mượn khoản lớn như vậy.',options:['"Dạ chị để em xem lại rồi báo chị sau nha." Người biết ý sẽ hiểu và không hỏi nữa.','"Chị ơi, em có nguyên tắc không cho vay số tiền lớn để khỏi ảnh hưởng tình chị em, chị thông cảm nha."','Chuyển khoản luôn cho xong, rồi về nhà thấy ấm ức.','"Em cũng đang túng lắm chị ơi", trong khi tuần trước vừa khoe mua điện thoại mới.'],answer:0,explain:'Hoãn lại là cách từ chối mềm rất phổ biến: không nói "không" nên chị ấy không bị mất mặt, còn người biết ý sẽ tự rút. Câu "nguyên tắc… để khỏi ảnh hưởng tình chị em" nghe đúng sách nhưng ngầm nói chị ấy đang làm hại tình cảm. Còn kêu túng mà vừa khoe đồ mới thì dễ bị lộ.',next:'"Em hỏi nhà em rồi chị ơi, khoản đó em gửi kỳ hạn, rút ra là mất hết lãi nên nhà em không cho. Em ngại với chị quá."'},
+  {kind:'open',speak:true,q:'Tổ trưởng nhắn nhờ  soạn thêm đề chung cho cả khối, trong khi tuần này  đã kín lịch.  sẽ nói gì?',hint:'Đừng từ chối thẳng, thương lượng hạn hoặc phần việc.',model:'"Dạ em nhận ạ. Tuần này em đang chấm bài kiểm tra với có tiết dự giờ, chị cho em gửi đề sáng thứ Hai được không chị?"\nNếu họ nài: "Dạ vậy em làm trước phần trắc nghiệm gửi chị tối nay, phần tự luận thứ Hai em gửi nốt nha chị."'},
+  {kind:'open',speak:true,q:'22 giờ, một phụ huynh nhắn hỏi vì sao bài kiểm tra của con chỉ được 6 điểm. Sáng hôm sau  nhắn lại thế nào?',hint:'Trả lời vào giờ hành chính, ngắn, có hẹn cụ thể.',model:'"Dạ chào anh chị, tối qua thầy thấy tin nhắn trễ nên giờ mới trả lời. Bài của bé sai chủ yếu phần ngữ pháp, thầy gửi anh chị ảnh bài kèm nhận xét. Chiều nay khoảng 4 giờ anh chị tiện thì mình nói chuyện kỹ hơn nha."'},
+  {kind:'open',speak:true,q:'Trong buổi họp tổ, một đồng nghiệp lớn tuổi nói trước mọi người: "Cách dạy của em màu mè quá, học sinh chỉ thấy vui chứ không học được gì."  sẽ nói gì ngay lúc đó?',hint:'Cảm ơn, nói ngắn lý do, rồi mời trao đổi riêng.',model:'"Dạ em cảm ơn cô đã góp ý. Em làm hoạt động đó để các em chịu mở miệng nói nhiều hơn, chắc em cần cân lại thời gian cho phần kiến thức. Khi nào cô rảnh, em xin cô 10 phút chỉ cụ thể hơn cho em nha cô."'}]},
+ docvi:{title:'Đọc vị qua bàn làm việc và điện thoại',intro:'Một câu chọn đáp án, còn lại  tự trả lời. Xong mỗi câu sẽ có đáp án đúng.',tip:'Một dấu hiệu chỉ là gợi ý. Có từ ba dấu hiệu cùng chiều và hợp bối cảnh thì mới nên kết luận.',items:[
+  {kind:'mcq',q:'Đồng nghiệp mới: bàn làm việc gọn, bút xếp theo màu, lịch giấy ghi chú kín các ô, thường có mặt sớm 10 phút. Suy đoán nào hợp lý nhất?',options:['Người thích kế hoạch rõ ràng, nên báo trước khi đổi lịch với họ.','Chắc chắn là người khó tính, khó gần.','Người này đang rảnh việc nên có thời gian dọn bàn.','Người này hướng nội.'],answer:0,explain:'Ba dấu hiệu (gọn gàng, ghi lịch kín, đến sớm) cùng nói về thói quen lập kế hoạch. "Khó tính" và "hướng nội" là kết luận về tính cách mà dữ kiện chưa đủ để nói.'},
+  {kind:'open',speak:true,q:'Một đồng nghiệp trong tổ cầm điện thoại suốt buổi họp, ngón cái gõ nhẹ lên mặt máy, thỉnh thoảng nhìn đồng hồ treo tường. Cuối buổi, chính người này đứng lên nhắc lại cho cả tổ từng việc cần làm, ai làm, hạn khi nào. Người này nhiều khả năng là kiểu người thế nào, có thói quen gì? Dựa vào dấu hiệu nào?',hint:'Để ý việc họ làm cuối buổi, nó giải thích cái điện thoại.',model:'Đáp án: người làm việc theo danh sách, quen kiểm soát tiến độ, ghét họp lan man.\nDấu hiệu: (1) cầm điện thoại và gõ suốt buổi nhưng cuối buổi tóm tắt đủ việc, người, hạn → họ đang ghi chú chứ không lơ đãng; (2) nhìn đồng hồ → để ý thời gian, sốt ruột khi họp kéo dài; (3) chủ động nhắc cả tổ → thích mọi thứ rõ ràng, có thể là người hay được giao điều phối.\nKiểm chứng: sau họp hỏi "Chị ghi lại hết rồi hả, gửi em xin với" — nếu họ gửi ngay một danh sách gọn là đúng.'},
+  {kind:'open',speak:true,q:'Một phụ huynh đến gặp : nói nhanh, hay cắt lời, liên tục nhìn điện thoại, chìa khoá xe vẫn cầm trên tay, chưa ngồi hẳn xuống ghế. Phụ huynh này đang ở trạng thái nào,  nên nói chuyện ra sao?',hint:'Chìa khoá trên tay và tư thế ngồi nói gì?',model:'Đáp án: phụ huynh đang gấp thời gian, chỉ ghé qua giữa hai việc, chứ không phải đang bực .\nDấu hiệu: cầm sẵn chìa khoá, ngồi hờ mép ghế → chuẩn bị đi ngay; nhìn điện thoại liên tục → có việc khác đang chờ; nói nhanh, cắt lời → muốn vào thẳng vấn đề.\nCách nói: vào thẳng ý chính trong 2-3 câu, đưa giấy hoặc nhắn Zalo phần chi tiết. Kiểm chứng: hỏi "Dạ hôm nay anh chị có khoảng mấy phút ạ?"'}]},
+ phanxa:{title:'Đáp nhanh chuyện đời',intro:'Nghe câu người kia nói rồi đáp liền. Mỗi câu có vài giây.',tip:'Công thức nhanh: đón câu nói của người kia, đáp ngắn và chung chung, rồi lái sang chuyện khác.',items:[
+  {kind:'mcq',timer:12,q:'Chị đồng nghiệp ngồi cùng bàn ăn sáng.',say:' nè, giáo viên mới ra trường lương được nhiêu vậy em, đủ sống hông?',options:['"Dạ cũng đủ ăn đủ tiêu chị ơi, còn thiếu thì em đi dạy thêm bù. Mà chị ăn bún bò ở đâu ngon vậy, chỉ em với."','"Dạ lương em 6 triệu 2 chị."','"Chuyện lương là chuyện riêng mà chị."','"Lương giáo viên thì chị biết rồi đó, bèo lắm."'],answer:0,explain:'Trả lời chung chung, không nói con số, rồi lái sang chuyện khác. Nói thẳng con số thì thành chủ đề bàn tán; nói "chuyện riêng" thì nghe như trách người ta tò mò.',next:'"Dạ nói ra mắc cỡ lắm chị, đủ để em cuối tuần đi uống cà phê là vui rồi."'},
+  {kind:'mcq',timer:12,q:'Dì hàng xóm gặp  ở đầu hẻm.',say:' có bồ chưa con? Hai mấy tuổi rồi lo cưới đi chớ!',options:['"Dạ con đang lo kiếm tiền đã dì, chừng nào có tin vui con báo dì đầu tiên nha."','"Dạ con chưa có, mà dì đừng hối con."','"Thời buổi này ba mươi cưới vẫn còn sớm dì ơi."','"Dạ để từ từ con tính."'],answer:0,explain:'Đáp vui, không kể chi tiết, còn hứa "báo dì đầu tiên" khiến người hỏi thấy được coi trọng. Cãi lại hay than "đừng hối" đều làm cuộc nói chuyện căng lên.',next:'"Dạ dì có ai giới thiệu con thì con xin, mà phải ưng dì trước con mới chịu."'},
+  {kind:'mcq',timer:12,q:'Thầy dạy Toán gặp  ở phòng giáo viên.',say:'Nghe nói em dạy thêm đông lắm hả, chắc thu nhập hơn lương trường rồi ha?',options:['"Dạ đâu có thầy, mấy đứa nhỏ hàng xóm thôi, em dạy cho có thêm kinh nghiệm. Thầy dạy lâu năm chắc rành hơn em nhiều."','"Dạ cũng được hơn lương trường chút thầy."','"Ai nói với thầy vậy ạ?"','"Dạy thêm là chuyện ngoài giờ mà thầy."'],answer:0,explain:'Nói giảm quy mô cho nhẹ, rồi khen ngược người hỏi để chuyển chủ đề. Hỏi lại "ai nói" thì người ta thấy mình bị nghi ngờ.'},
+  {kind:'open',timer:20,speak:true,q:'Phụ huynh lớp dạy thêm, nửa đùa nửa thật.',say:'Thầy trẻ quá, dạy được không đó?',model:'"Dạ trẻ thì em có nhiều sức kèm mấy đứa hơn đó anh chị. Anh chị cứ theo dõi bé một tháng, có gì góp ý thẳng cho em nha."',hint:'Đùa nhẹ lại, rồi đưa ra một cách để họ tự kiểm chứng.'},
+  {kind:'open',timer:20,speak:true,q:'Người bà con gặp  trong đám giỗ.',say:'Ba mẹ con làm gì? Nghe nói nhà con cũng khá giả lắm hả?',model:'"Dạ ba mẹ con làm ăn bình thường thôi cô, đủ lo cho tụi con là con mừng rồi. Mà cô dạo này khoẻ hông, con thấy cô trẻ ra đó."',hint:'Trả lời chung chung, khen ngược để lái chuyện.'}]},
+ eng:{
+  listen:{title:'The two-minute rule',intro:'Listen to a short talk about building habits.',listen:true,tip:'Nghe lần 1 lấy ý chính, lần 2 mới bắt chi tiết.',passage:'Most of us know what we should do. We should exercise, read more, and go to bed earlier. The problem is not knowledge. It is starting. One idea that helps a lot is called the two-minute rule. When you want a new habit, make the first version so small that it takes less than two minutes. "Read thirty pages" becomes "read one page." "Go for a run" becomes "put on your running shoes." It sounds almost silly, but the point is not the two minutes. The point is to become the kind of person who shows up every day. Once showing up is automatic, you can slowly make the habit bigger.',items:[
+   {kind:'mcq',q:'What is the main problem with new habits, according to the speaker?',options:['Starting them','Knowing what to do','Finding enough time','Getting expensive equipment'],answer:0,explain:'"The problem is not knowledge. It is starting."'},
+   {kind:'mcq',q:'"Go for a run" becomes:',options:['put on your running shoes','run for two minutes','walk to the park','buy new shoes'],answer:0,explain:'Phiên bản dưới 2 phút là "put on your running shoes".'},
+   {kind:'mcq',q:'What is the real purpose of the rule?',options:['To make showing up automatic','To save time every day','To finish habits faster','To replace big goals'],answer:0,explain:'"The point is to become the kind of person who shows up every day."'}]},
+  read:{title:'Why stories stick',intro:'A short reading about memory.',tip:'Đọc câu đầu mỗi đoạn trước để nắm khung bài.',passage:'Teachers have long noticed that students forget lists of facts but remember stories. Psychologists think this is because a story gives information a shape. Each event causes the next, so remembering one part helps you recall the rest. A list has no such links; every item must be stored alone.\n\nStories also make us feel something. When we care about a character, the brain treats the information as more important and keeps it longer. This does not mean every lesson should become a fairy tale. But even a simple question such as "What happened next?" can turn dry facts into something the mind wants to hold on to.',items:[
+   {kind:'mcq',q:'Why, according to psychologists, are stories easier to remember?',options:['Events are linked by cause and effect','They are usually shorter than lists','Teachers repeat them more often','They use simpler words'],answer:0,explain:'"Each event causes the next, so remembering one part helps you recall the rest."'},
+   {kind:'mcq',q:'The writer suggests that teachers should:',options:['add a story element when possible','turn every lesson into a fairy tale','stop using lists completely','test students more often'],answer:0,explain:'Tác giả nói rõ không cần biến mọi bài thành truyện cổ tích, chỉ cần thêm yếu tố câu chuyện.'},
+   {kind:'open',q:'Summarise the passage in one or two sentences (in English).',model:'Stories are easier to remember than lists because their events are connected and they make us care, so teachers can use simple story elements to make facts stick.',hint:'Nêu 2 lý do + 1 gợi ý cho giáo viên.'}]},
+  speak:{title:'Talking about your job',intro:'Bấm nút ghi âm và nói, hoặc gõ câu trả lời.',tip:'Trả lời theo khung: ý chính, lý do, ví dụ.',items:[
+   {kind:'open',speak:true,q:'Part 1: Do you enjoy your job? Why or why not?',model:'Yes, I really do. Teaching teenagers keeps me on my toes, and every day is a little different. The best part is when a quiet student suddenly starts speaking up in English. That makes all the marking worth it.',hint:'keeps me on my toes · the best part is · worth it'},
+   {kind:'open',speak:true,q:'Part 2: Describe a skill you would like to learn.\n- what it is\n- why you want to learn it\n- how you would learn it\n- and explain how it would change your life',model:'One skill I would love to learn is public speaking in front of large audiences. I teach classes every day, but speaking at a conference or a big school meeting is a different story. I would probably join a speaking club and record myself to see my weak points. If I got good at it, I think I would feel much more confident sharing my ideas with other teachers.',hint:'a different story · I would probably · feel much more confident'}]},
+  write:{title:'Saying no politely',intro:'Viết xong bấm chấm bài để nhận nhận xét.',tip:'Email từ chối: cảm ơn, lý do ngắn, đề nghị phương án khác.',items:[
+   {kind:'open',q:'Write an email (100-150 words) to a colleague who invited you to lead a workshop next Saturday. Decline politely and suggest an alternative.',model:'Hi Lan,\n\nThank you so much for thinking of me for the workshop next Saturday. I am really glad you value my ideas.\n\nUnfortunately, I already have a commitment that day that I cannot move, so I will not be able to lead the session. I would still love to help, though. I could prepare the slides and activities in advance, or we could run a shorter version together at the next team meeting.\n\nLet me know which option works better for you.\n\nBest,\nDat',hint:'Cảm ơn → lý do ngắn → đề nghị 2 phương án → kết'}]}
+ }
+};
+
+/* ---------- giọng đọc ---------- */
+let curTA=null,rate=1;
+function say(text,lang='en'){text=dien(text);
+  const lines=text.split(/\n+/).map(s=>s.trim()).filter(Boolean).map(l=>{const m=lang==='en'&&l.match(/^([A-Z][\w .'-]{0,20}):\s*(.+)$/);return m?m[2]:l});
+  if(!lines.length||!('speechSynthesis'in window))return Promise.resolve(false);
+  if(lang==='vi'&&!speechSynthesis.getVoices().some(v=>v.lang&&v.lang.toLowerCase().startsWith('vi')))return Promise.resolve(false);
+  speechSynthesis.cancel();
+  return new Promise(res=>{lines.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t);u.lang=lang==='vi'?'vi-VN':'en-US';u.rate=rate;if(i===lines.length-1){u.onend=()=>res(true);u.onerror=()=>res(false)}speechSynthesis.speak(u)})});
+}
+let aud=null;
+function hush(){if(aud){aud.pause();aud=null}try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
+
+/* ---------- bộ bài trong ngày ---------- */
+const KEYS=['ungxu','docvi','phanxa','listen','speak','read','write'];
+const kz=k=>MODES[k]?['eng',k]:[k,''];
+const kName=k=>MODES[k]?'English · '+MODES[k]:ZM[k].name;
+/* kho bài có sẵn (kho/kho.js): lấy bài chưa học trước, học hết thì quay lại bài lâu nhất chưa gặp */
+const bank=k=>[MODES[k]?STARTER.eng[k]:STARTER[k]].concat((window.TRAM_KHO||{})[k]||[]);
+const bankNew=k=>bank(k).filter(b=>!S.seen.includes(b.title));
+const fallback=k=>bankNew(k)[0]||bank(k).slice().sort((a,b)=>S.seen.lastIndexOf(a.title)-S.seen.lastIndexOf(b.title))[0];
+function dayState(k){const n=bankNew(k).length;return{t:n?'còn '+n+' bài mới':'đã học hết '+bank(k).length+' bài',c:n?'ready':'done'}}
+
+/* ---------- màn bài ---------- */
+let L=null;
+const st=$('#stage');
+function openStage(z,m){clearInterval(L&&L.tm);
+  const Z=ZM[z];st.style.setProperty('--z',Z.z);st.style.setProperty('--zi',Z.zi);st.hidden=false;document.body.style.overflow='hidden';
+  st.innerHTML=`<div class="sbar"><div class="in"><span class="t">${Z.name}${m?' · '+MODES[m]:''}</span><span class="mini" id="mini"></span><button id="sRun">${running?'Dừng giờ':'Chạy giờ'}</button><button id="sX">Đóng</button></div></div><div class="sbody"><div id="pz"></div><div id="iz"></div></div>`;
+  $('#sRun').onclick=()=>setRun(!running);$('#sX').onclick=closeStage;paint();
+}
+function closeStage(){hush();clearInterval(L&&L.tm);st.hidden=true;st.innerHTML='';document.body.style.overflow='';L=null;renderHome()}
+function newLesson(z,m,given){
+  const k=z==='eng'?m:z;openStage(z,m);if(!running)setRun(true);
+  if(given)return begin(given,z,m,null);
+  begin(norm(fallback(k)),z,m,bankNew(k).length?'Khu này còn '+bankNew(k).length+' bài chưa học.':'Đã học hết bài của khu này nên quay lại bài cũ.');
+}
+/* ---------- kho trò chơi (có sẵn, không tốn lượt soạn) ---------- */
+const cutS=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s};
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const prompt0=it=>it.say?`"${it.say}"`:it.q;
+const answer0=it=>it.kind==='mcq'?it.options[it.answer]:it.model;
+const engText=d=>(d.passage||d.items.filter(x=>x.kind==='open').map(x=>x.model).join(' ')).trim();
+const MAIN={
+ classic:{name:'Cổ điển',desc:'Làm lần lượt từng câu, thong thả, không áp lực.'},
+ survival:{name:'Sinh tồn 3 mạng',desc:'Có 3 mạng. Sai một câu mất một mạng. Đúng liên tiếp được combo, càng dài thưởng càng nhiều.'},
+ million:{name:'Ai là triệu phú',desc:'Leo thang tiền thưởng. Có 3 quyền trợ giúp: 50:50, hỏi khán giả, gọi người thân. Sai thì rớt về mốc an toàn.'},
+ wheel:{name:'Vòng quay may mắn',desc:'Quay trước mỗi câu để nhận hệ số XP, từ x0 đến x5. Hên xui!'},
+ boss:{name:'Đánh trùm',desc:'Mỗi câu đúng là một đòn đánh vào trùm. Hạ được trùm trước khi hết bài thì thưởng 10 XP.'},
+ race:{name:'Đua tên lửa',desc:'Mỗi câu đúng là tên lửa bay thêm một chặng. Về trước 2 máy thì thưởng 10 XP.'}
+};
+const ART=window.TRAM_ART,LB=['clock','phone','jelly'],LBN={clock:'Trùm Trì Hoãn',phone:'Trùm Lướt Điện Thoại',jelly:'Trùm Cả Nể'};
+const actF=(id,c)=>{const f=$(id);if(f){f.classList.remove(c);void f.offsetWidth;f.classList.add(c);if(c!=='ko')setTimeout(()=>f.classList.remove(c),500)}};
+const REVIEW={
+ tf:{name:'Đúng hay Sai',desc:'Ôn nhanh: mỗi câu 6 giây, bấm Đúng hoặc Sai.',ok:d=>d.items.filter(x=>x.kind==='mcq').length>=3},
+ match:{name:'Ghép đôi',desc:'Nối mỗi câu hỏi với đáp án đúng của nó.',ok:d=>pairsOf(d).length>=3},
+ cloze:{name:'Điền từ',desc:'Điền từ còn thiếu vào đoạn tiếng Anh vừa học.',ok:d=>L&&L.z==='eng'&&(engText(d).match(/[A-Za-z]{5,}/g)||[]).length>=12&&/[A-Za-z]{3,} [A-Za-z]{3,}/.test(engText(d))},
+ flash:{name:'Lật thẻ ghi nhớ',desc:'Nhớ lại đáp án trong đầu, rồi lật thẻ xem mình nhớ đúng không.',ok:d=>d.items.some(x=>answer0(x))}
+};
+function pairsOf(d){return d.items.filter(x=>answer0(x)&&prompt0(x).length<=220&&answer0(x).length<=220).map(x=>[prompt0(x),answer0(x)]).slice(0,5)}
+const PRIZES=['200 nghìn','500 nghìn','1 triệu','2 triệu','5 triệu','10 triệu','22 triệu','40 triệu','80 triệu','150 triệu'];
+const SEG=[['x1',1],['x2',2],['x0',0],['x3',3],['x1',1],['x5',5],['x2',2],['x1',1]];
+const SEGC=['#e8453c','#ffc83d','#3b3b3b','#0f6f7c','#8a4b12','#1f8a4c','#6741d9','#e09f00'];
+
+function begin(d,z,m,note){
+  L={z,m,d,i:0,got:0,max:0,tm:null,bonus:0,rb:0};
+  if(d.title&&!S.seen.includes(d.title)){S.seen.push(d.title);S.seen=S.seen.slice(-200);mark()}else if(d.title){S.seen=S.seen.filter(x=>x!==d.title).concat(d.title);mark()}
+  let p=`<h2>${esc(d.title)}</h2>${d.intro?`<p class="muted">${esc(d.intro)}</p>`:''}${d.source?`<p class="muted"><a href="${esc(d.source)}" target="_blank" rel="noopener">Xem bài gốc</a></p>`:""}${note?`<p class="muted">${esc(note)}</p>`:''}`;
+  if(d.passage){
+    if(d.listen)p+=`<div class="ptext" style="white-space:normal"><div class="row"><button class="pri" data-act="play">Nghe bài</button><button class="sec2" data-act="hush">Dừng</button><span class="muted">Tốc độ</span>${[.8,1,1.15].map(r=>`<button class="chip" data-act="rate" data-r="${r}" style="${r===rate?'background:var(--z);color:var(--zi)':''}">${r}x</button>`).join('')}<button class="sec2" data-act="tr">Xem lời</button></div><div id="trx" hidden style="white-space:pre-wrap;margin-top:12px">${esc(d.passage)}</div></div>`;
+    else p+=`<div class="ptext">${esc(d.passage)}</div>`;
+  }
+  L.ph=p;roll();
+}
+function roll(keepMain){
+  if(!keepMain)L.mode=pick(Object.keys(MAIN).filter(k=>k!=='classic'&&k!==S.lastMode&&k!==L.mode));
+  const okR=Object.keys(REVIEW).filter(k=>REVIEW[k].ok(L.d));
+  L.rev=okR.length?pick(okR.length>1?okR.filter(k=>k!==L.rev):okR):null;
+  clearInterval(L.tm);showPick();
+}
+function showPick(){
+  const R=REVIEW[L.rev];
+  $('#pz').innerHTML=`<h2>${esc(L.d.title)}</h2><p class="muted">Chọn cách chơi cho bài này. ${L.d.items.length} câu${R?', cuối bài ôn bằng trò '+R.name:''}.</p>`;
+  $('#iz').innerHTML=`<div class="modes">${Object.entries(MAIN).map(([k,x])=>`<button class="mode ${k===L.mode?'on':''}" data-act="setmode" data-v="${k}">${ART.icon[k]}<strong>${x.name}</strong><span>${x.desc}</span></button>`).join('')}</div>
+  <div class="row" style="margin-top:18px"><button class="cta" data-act="gogame">Chơi ${MAIN[L.mode].name}</button><button class="sec2" data-act="reroll">Chọn giùm tôi</button></div>`;
+}
+function startGame(){
+  S.lastMode=L.mode;mark();
+  if(L.mode==='survival'){L.hearts=3;L.combo=0}
+  if(L.mode==='million'){const n=L.d.items.length;L.prz=PRIZES.slice(Math.max(0,PRIZES.length-n));while(L.prz.length<n)L.prz.push((L.prz.length+1)*200+' triệu');L.lvl=0;L.safe=[Math.floor(n/3),Math.floor(2*n/3)].filter(x=>x>0);L.life={f:1,a:1,c:1}}
+  if(L.mode==='wheel'){L.spun=false;L.mult=1;L.rot=0}
+  if(L.mode==='boss'){L.bk=pick(LB);L.bhp=100;L.bd=Math.ceil(100/Math.max(1,Math.ceil(L.d.items.length*.6)))}
+  if(L.mode==='race')L.pos=[0,0,0];
+  $('#pz').innerHTML=L.ph;renderItem();
+}
+function hud(){
+  if(L.mode==='survival')return `<div class="hud"><span class="hearts">${[0,1,2].map(i=>`<i class="${i<L.hearts?'on':''}"></i>`).join('')}</span><span>${L.combo>1?'Combo x'+L.combo:'Chưa có combo'}</span><span>Thưởng: ${L.bonus>=0?'+':''}${L.bonus} XP</span></div>`;
+  if(L.mode==='million'){const it=L.d.items[L.i],mc=it.kind==='mcq';
+    return `<div class="hud"><span>Câu này: <b>${L.prz[L.i]}</b></span><span>Đang giữ: <b>${L.lvl?L.prz[L.lvl-1]:'0'}</b></span><span class="row" style="gap:6px"><button class="life" data-act="life" data-v="f" ${!L.life.f||!mc?'disabled':''}>50:50</button><button class="life" data-act="life" data-v="a" ${!L.life.a||!mc?'disabled':''}>Khán giả</button><button class="life" data-act="life" data-v="c" ${!L.life.c?'disabled':''}>Gọi người thân</button></span></div>
+    <div class="ladder">${L.prz.map((p,i)=>`<i class="${i<L.lvl?'up':''} ${i===L.i?'cur':''} ${L.safe.includes(i+1)?'safe':''}" title="${p}"></i>`).join('')}</div>`}
+  if(L.mode==='boss')return `<div class="arena">${ART.arenaBg()}<div class="fighter" id="lfm">${ART.hero()}</div><div class="fighter ${L.bhp<=0?'ko':''}" id="lfb">${ART.boss(L.bk)}</div><div class="bosshp">${LBN[L.bk]}<s><i id="lbh" style="width:${Math.max(0,L.bhp)}%"></i></s></div></div>`;
+  if(L.mode==='race')return ['Bạn','Máy Chớp','Máy Rùa'].map((n,i)=>`<div class="lane"><span>${n}</span><i data-lane="${i}" style="left:${laneX(i)}">${ART.ship(['#b6f03c','#4fd0ff','#ff8276'][i])}</i></div>`).join('');
+  if(L.mode==='wheel')return `<div class="hud"><span>Hệ số câu này: <b>x${L.mult}</b></span><span>Thưởng: ${L.bonus>=0?'+':''}${L.bonus} XP</span></div>`;
+  return '';
+}
+const laneX=i=>`calc(86px + (100% - 150px) * ${Math.min(1,L.pos[i]/L.d.items.length)})`;
+function wheelSvg(){
+  const c=130,r=120,P=(a,rr)=>[c+rr*Math.cos(a),c+rr*Math.sin(a)];
+  return `<svg viewBox="0 0 260 260"><g id="wg" style="transform-origin:130px 130px;transform:rotate(${L.rot}deg)">${SEG.map((s,i)=>{const a0=(i*45-90)*Math.PI/180,a1=((i+1)*45-90)*Math.PI/180,[x0,y0]=P(a0,r),[x1,y1]=P(a1,r),am=(i*45+22.5-90),[tx,ty]=P(am*Math.PI/180,82);
+    return `<path d="M${c} ${c}L${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}Z" fill="${SEGC[i]}" stroke="#fff" stroke-width="2"/><text x="${tx}" y="${ty}" fill="${i===1||i===7?'#2b1d00':'#fff'}" font-size="22" font-weight="800" font-family="Baloo 2,sans-serif" text-anchor="middle" dominant-baseline="middle" transform="rotate(${am+90} ${tx} ${ty})">${s[0]}</text>`}).join('')}</g><circle cx="130" cy="130" r="18" fill="#fff" stroke="#ddd"/><path d="M118 2h24l-12 22z" fill="var(--ink)"/></svg>`;
+}
+function renderWheel(){
+  $('#iz').innerHTML=`<div class="prog">${L.d.items.map((_,k)=>`<i class="${k<L.i?'d':k===L.i?'c':''}"></i>`).join('')}</div>${hud()}<div class="wheel">${wheelSvg()}</div><p class="muted" style="text-align:center" id="wres">Quay để biết câu ${L.i+1} được nhân mấy.</p><div class="row" style="justify-content:center"><button class="pri" data-act="spin">Quay</button></div>`;
+}
+function spin(btn){
+  btn.disabled=true;const l0=L,i=Math.floor(Math.random()*SEG.length);
+  L.rot+=360*5+((360-(i*45+22.5)-L.rot%360)%360+360)%360;
+  const g=$('#wg');g.style.transition=matchMedia('(prefers-reduced-motion: reduce)').matches?'none':'transform 2.4s cubic-bezier(.17,.67,.2,1)';
+  requestAnimationFrame(()=>{g.style.transform=`rotate(${L.rot}deg)`});
+  setTimeout(()=>{if(L!==l0||!L.d)return;L.mult=SEG[i][1];chime(L.mult>=3?[784,1047,1319]:L.mult===0?[330,262]:[660,880]);const w=$('#wres');if(w)w.textContent=L.mult===0?'x0: câu này làm đúng cũng không được XP, hên xui mà!':'Được x'+L.mult+'!';
+    setTimeout(()=>{if(L===l0&&L.d){L.spun=true;renderItem()}},900)},matchMedia('(prefers-reduced-motion: reduce)').matches?100:2500);
+}
+function renderItem(){
+  clearInterval(L.tm);L.ans=false;const its=L.d.items;
+  if(L.i>=its.length)return finish();
+  if(L.mode==='wheel'&&!L.spun)return renderWheel();
+  const it=its[L.i];
+  let h=`<div class="prog">${its.map((_,k)=>`<i class="${k<L.i?'d':k===L.i?'c':''}"></i>`).join('')}</div>${hud()}<p class="muted">Câu ${L.i+1}/${its.length}</p>`;
+  if(it.timer)h+=`<div class="row" style="justify-content:space-between"><span class="muted">Thời gian</span><b id="tlab">${it.timer}s</b></div><div class="tbar"><i id="tb"></i></div>`;
+  h+=`<div class="q">${esc(it.q)}</div>`;
+  if(it.say)h+=`<div class="ex" style="white-space:normal"><div class="row"><button class="pri" data-act="sayit">Nghe lại</button><button class="sec2" data-act="showsay">Hiện chữ</button><span class="muted" id="sayS">Đang phát…</span></div><p id="sayT" class="q" hidden style="margin:12px 0 0">"${esc(it.say)}"</p></div>`;
+  if(it.kind==='mcq')h+=`<div class="opts">${it.options.map((o,k)=>`<button class="opt" data-act="opt" data-k="${k}">${esc(o)}<span class="aud" id="aud${k}"></span></button>`).join('')}</div><div id="lifeMsg"></div><div id="fb"></div>`;
+  else{
+    const en=L.z==='eng';
+    h+=`${it.hint?`<details class="ex"><summary>Gợi ý</summary>${esc(it.hint)}</details>`:''}
+    ${en&&it.speak?`<div class="row" style="margin:10px 0"><button class="sec2" data-act="sayq">Nghe đề</button></div>`:''}
+    <div id="lifeMsg"></div>
+    <textarea id="ta" placeholder="Gõ câu trả lời của bạn…"></textarea>
+    <div class="row"><button class="pri" data-act="grade">Nộp</button></div><div id="fb"></div>`;
+  }
+  $('#iz').innerHTML=h;L.t0=Date.now();
+  const go=()=>{if(!L||!L.d||L.ans||L.d.items[L.i]!==it)return;L.t0=Date.now();runTimer(it)};
+  if(it.say){const tok=L.i;say(it.say,'vi').then(ok=>{if(!L||L.i!==tok)return;const s=$('#sayS');if(!ok){const t=$('#sayT');if(t)t.hidden=false;if(s)s.textContent='Máy này chưa đọc được tiếng Việt, đọc chữ nhé.'}else if(s)s.textContent='';go()})}
+  else go();
+  const ta=$('#ta');if(ta){curTA=ta;if(!it.speak)ta.focus({preventScroll:true})}
+}
+function runTimer(it){
+  if(it.timer){clearInterval(L.tm);let left=it.timer;const l0=L,id=L.tm=setInterval(()=>{if(L!==l0||L.ans)return clearInterval(id);left-=.1;const b=$('#tb'),l=$('#tlab');if(b)b.style.width=Math.max(0,left/it.timer*100)+'%';if(l)l.textContent=Math.max(0,Math.ceil(left))+'s';if(left<=0){clearInterval(L.tm);if(it.kind==='mcq')pickOpt(-1);else if(l)l.textContent='Hết giờ, vẫn nộp được'}},100)}
+}
+function useLife(v,btn){
+  const it=L.d.items[L.i];if(!L.life[v])return;L.life[v]=0;btn.disabled=true;const msg=$('#lifeMsg');
+  if(v==='f'&&it.kind==='mcq'){shuf(it.options.map((_,k)=>k).filter(k=>k!==it.answer)).slice(0,Math.max(0,it.options.length-2)).forEach(k=>{const o=document.querySelector(`.opt[data-k="${k}"]`);if(o){o.disabled=true;o.style.opacity=.35}})}
+  if(v==='a'&&it.kind==='mcq'){const n=it.options.length;let rest=100-(45+Math.floor(Math.random()*30));const pc=it.options.map(()=>0);pc[it.answer]=100-rest;
+    it.options.forEach((_,k)=>{if(k===it.answer)return;const left=it.options.filter((_,j)=>j!==it.answer&&j>k).length;const x=left?Math.floor(Math.random()*rest):rest;pc[k]=x;rest-=x});
+    pc.forEach((p,k)=>{const a=$('#aud'+k);if(a)a.textContent=` · khán giả ${p}%`})}
+  if(v==='c'){let t;if(it.kind==='mcq'){const right=Math.random()<.8,k=right?it.answer:pick(it.options.map((_,j)=>j).filter(j=>j!==it.answer));t=`Người thân: "Mình nghĩ là câu '${cutS(it.options[k],70)}' á, chắc tầm ${right?75:55}% thôi nha."`}
+    else t=`Người thân: "Gợi ý nè: ${cutS(it.hint||it.model,120)}"`;
+    msg.innerHTML=`<div class="ex">${esc(t)}</div>`}
+  chime([523,659]);
+}
+function applyMode(ok,earned){
+  // earned: điểm câu (0-10); trả về dòng thông báo thêm
+  let note='';
+  if(L.mode==='survival'){
+    if(ok){L.combo++;if(L.combo>1){const b=2*(L.combo-1);L.bonus+=b;note=` · Combo x${L.combo}, +${b} XP thưởng`}}
+    else{L.combo=0;L.hearts--;note=L.hearts>0?` · Mất 1 mạng, còn ${L.hearts}`:' · Hết mạng rồi!'}
+  }
+  if(L.mode==='million'){
+    if(ok){L.lvl=L.i+1;note=` · Leo lên mốc ${L.prz[L.i]}`+(L.safe.includes(L.lvl)?' (mốc an toàn)':'')}
+    else{const sf=L.safe.filter(s=>s<=L.lvl).pop()||0;L.lvl=Math.min(L.lvl,sf);note=` · Rớt về ${L.lvl?L.prz[L.lvl-1]:'0 đồng'}`}
+  }
+  if(window.TRAM_GAME){L.run=ok?(L.run||0)+1:0;if(ok)TRAM_GAME.event('right');if(L.run>=3)TRAM_GAME.event('streak',L.run)}
+  if(L.mode==='boss'&&L.bhp>0){
+    if(ok){L.bhp=Math.max(0,L.bhp-L.bd);actF('#lfm','atk');setTimeout(()=>{actF('#lfb','hit');TRAM_GAME.sfx('hit');TRAM_GAME.fly('-'+L.bd,$('#lfb'))},220);if(!L.bhp){L.bonus+=10;setTimeout(()=>{actF('#lfb','ko');TRAM_GAME.confetti(90)},700);note=' · Hạ gục trùm, +10 XP thưởng!'}else note=` · Trùm còn ${L.bhp}% máu`}
+    else{actF('#lfb','batk');setTimeout(()=>actF('#lfm','hit'),220);note=' · Trùm đánh trả!'}
+    const h=$('#lbh');if(h)h.style.width=L.bhp+'%'}
+  if(L.mode==='race'){if(ok)L.pos[0]++;if(Math.random()<.62)L.pos[1]++;if(Math.random()<.72)L.pos[2]++;
+    document.querySelectorAll('[data-lane]').forEach(x=>x.style.left=laneX(+x.dataset.lane));const rk=1+L.pos.slice(1).filter(p=>p>L.pos[0]).length;
+    if(L.i+1>=L.d.items.length&&rk===1){L.bonus+=10;note=' · Về nhất, +10 XP thưởng!'}else note=` · Đang ở hạng ${rk}/3`}
+  if(L.mode==='wheel'&&L.mult!==1){const b=Math.round(earned/2*(L.mult-1));L.bonus+=b;note=` · x${L.mult}: ${b>=0?'+':''}${b} XP`}
+  return note;
+}
+function nextBtn(){
+  if(L.mode==='survival'&&L.hearts<=0&&L.i+1<L.d.items.length)return `<div class="row" style="margin-top:14px"><button class="pri" data-act="revive">${(S.coins||0)>0?'Hồi sinh 1 mạng (mất 1 xu)':'Chơi tiếp (không còn thưởng combo)'}</button><button class="sec2" data-act="endnow">Dừng, xem kết quả</button></div>`;
+  return `<div class="row" style="margin-top:14px"><button class="pri" data-act="next">${L.i+1<L.d.items.length?'Câu tiếp':'Qua màn ôn tập'}</button></div>`;
+}
+function pickOpt(k){if(!L||!L.d||L.ans)return;L.ans=true;hush();
+  clearInterval(L.tm);const it=L.d.items[L.i],ok=k===it.answer;L.max+=10;if(ok)L.got+=10;const sT=$('#sayT');if(sT)sT.hidden=false;
+  document.querySelectorAll('.opt').forEach((b,i)=>{b.disabled=true;if(i===it.answer)b.classList.add('ok');else if(i===k)b.classList.add('bad')});
+  document.querySelectorAll('.life').forEach(b=>b.disabled=true);
+  chime(ok?[880,1175]:[330]);if(ok&&window.TRAM_GAME){const b=document.querySelector('.opt.ok');if(b){const q=b.getBoundingClientRect();TRAM_GAME.burst(q.left+q.width/2,q.top+q.height/2,30)}}
+  const note=applyMode(ok,ok?10:0);
+  $('#fb').innerHTML=`<div class="ex ${ok?'ok':'bad'}"><b>${ok?'Chính xác! +10 XP':k<0?'Hết giờ rồi.':'Chưa đúng.'}${esc(note)}</b>\n${esc(it.explain)}${it.next?`\n\n<b>Nếu họ nài tiếp:</b> ${esc(it.next)}`:''}</div>`+nextBtn();
+}
+function selfScore(v){L.max+=10;L.got+=v;const note=applyMode(v>=6,v);$('#fb').insertAdjacentHTML('beforeend',`${note?`<div class="ex"><b>${esc(note.replace(/^ · /,''))}</b></div>`:''}`+nextBtn());document.querySelectorAll('[data-act=self]').forEach(x=>x.disabled=true)}
+function grade(){
+  const it=L.d.items[L.i],ta=$('#ta'),ans=(ta.value||'').trim();
+  if(!ans){toast('Bạn chưa trả lời.');return}
+  clearInterval(L.tm);L.ans=true;hush();ta.readOnly=true;const sT=$('#sayT');if(sT)sT.hidden=false;
+  const dv=L.z==='docvi';
+  document.querySelectorAll('[data-act=grade],[data-act=mic],.life').forEach(b=>b.disabled=true);
+  const modelBox=it.model?`<details class="ex"${dv?' open':''}><summary>${dv?'Đáp án đúng':'Cách nói mẫu'}</summary>${esc(it.model)}${L.z==='eng'?`<div class="row" style="margin-top:10px"><button class="sec2" data-act="saym">Nghe bài mẫu</button></div>`:''}</details>`:'';
+  $('#fb').innerHTML=`${modelBox.replace('<details','<details open')}<p class="muted">So với ${dv?'đáp án':'bài mẫu'}, bạn tự chấm:</p><div class="row">${[['Tốt',9],['Tạm được',6],['Chưa ổn',3]].map(([l,v])=>`<button class="sec2" data-act="self" data-v="${v}">${l}</button>`).join('')}</div>`;
+}
+
+/* ---------- màn ôn tập ---------- */
+function reviewHead(){return `<h2>Màn ôn tập: ${REVIEW[L.rev].name}</h2><p class="muted">${REVIEW[L.rev].desc} Làm tốt được cộng XP thưởng.</p>`}
+function reviewEnd(b,txt){L.rb=Math.max(0,b);L.revDone=true;chime([523,659,784]);$('#rvz').insertAdjacentHTML('beforeend',`<div class="ex ok"><b>${esc(txt)} · +${L.rb} XP thưởng</b></div><div class="row" style="margin-top:14px"><button class="pri" data-act="fin">Xem kết quả</button></div>`)}
+function startReview(){
+  clearInterval(L.tm);$('#pz').innerHTML=reviewHead();$('#iz').innerHTML='<div id="rvz"></div>';const z=$('#rvz');
+  if(L.rev==='tf'){const R=[];for(const it of L.d.items.filter(x=>x.kind==='mcq')){R.push([prompt0(it),it.options[it.answer],true]);const w=it.options.filter((_,k)=>k!==it.answer);if(w.length)R.push([prompt0(it),pick(w),false])}
+    L.rv={R:shuf(R).slice(0,8),i:0,ok:0};tfRound();return}
+  if(L.rev==='match'){const P=pairsOf(L.d);L.rv={P,R:shuf(P.map((_,i)=>i)),sel:-1,done:0,miss:0};
+    z.innerHTML=`<div class="match"><div>${P.map((p,i)=>`<button class="mt" data-act="ml" data-i="${i}">${esc(cutS(p[0],150))}</button>`).join('')}</div><div>${L.rv.R.map(i=>`<button class="mt" data-act="mr" data-i="${i}">${esc(cutS(P[i][1],150))}</button>`).join('')}</div></div><p class="muted" id="mmsg">Bấm một câu bên trái, rồi bấm đáp án bên phải.</p>`;return}
+  if(L.rev==='cloze'){const txt=engText(L.d).slice(0,1600),toks=txt.split(/(\b[A-Za-z]{5,}\b)/);const idx=[];toks.forEach((t,i)=>{if(i%2===1&&i>2)idx.push(i)});
+    const used=new Set(),ch=[];for(const i of shuf(idx)){const w=toks[i].toLowerCase();if(used.has(w))continue;if(ch.some(j=>Math.abs(j-i)<6))continue;used.add(w);ch.push(i);if(ch.length>=7)break}
+    const bank=shuf(ch.map(i=>toks[i].toLowerCase()));L.rv={ch,toks};
+    z.innerHTML=`<div class="ptext">${toks.map((t,i)=>ch.includes(i)?`<select class="cz" data-i="${i}" aria-label="Chỗ trống"><option value="">______</option>${bank.map(w=>`<option>${w}</option>`).join('')}</select>`:esc(t)).join('')}</div><div class="row" style="margin-top:12px"><button class="pri" data-act="czcheck">Kiểm tra</button></div>`;return}
+  const C=L.d.items.filter(x=>answer0(x)).slice(0,6).map(x=>[prompt0(x),answer0(x)]);L.rv={C,i:0,ok:0};flashCard();
+}
+function tfRound(){
+  const v=L.rv,z=$('#rvz');clearInterval(L.tm);
+  if(v.i>=v.R.length)return reviewEnd(v.ok*3,`Đúng ${v.ok}/${v.R.length}`);
+  const [q,a]=v.R[v.i];
+  z.innerHTML=`<p class="muted">Câu ${v.i+1}/${v.R.length} · đúng ${v.ok}</p><div class="tbar"><i id="tb"></i></div><div class="ex"><div class="q" style="margin:0">${esc(cutS(q,260))}</div><p style="margin:10px 0 0"><b>Đáp án đưa ra:</b> ${esc(a)}</p></div><div class="row" style="margin-top:14px"><button class="pri" style="--z:#1f8a4c;--zi:#fff;flex:1" data-act="tf" data-v="1">Đúng</button><button class="pri" style="--z:#c62828;--zi:#fff;flex:1" data-act="tf" data-v="0">Sai</button></div><div id="tff"></div>`;
+  let left=6;L.tm=setInterval(()=>{left-=.1;const b=$('#tb');if(b)b.style.width=Math.max(0,left/6*100)+'%';if(left<=0){clearInterval(L.tm);tfAns(null)}},100);
+}
+function tfAns(v){
+  clearInterval(L.tm);const r=L.rv.R[L.rv.i],ok=v!==null&&(v===r[2]);if(ok)L.rv.ok++;
+  document.querySelectorAll('[data-act=tf]').forEach(b=>b.disabled=true);chime(ok?[880,1175]:[330]);
+  $('#tff').innerHTML=`<div class="ex ${ok?'ok':'bad'}"><b>${ok?'Chuẩn!':v===null?'Hết giờ!':'Trật rồi!'}</b> Câu này ${r[2]?'ĐÚNG':'SAI'}.</div>`;
+  const R0=L.rv;setTimeout(()=>{if(L&&L.rv===R0&&!L.revDone){R0.i++;tfRound()}},1100);
+}
+function flashCard(){
+  const v=L.rv,z=$('#rvz');
+  if(v.i>=v.C.length)return reviewEnd(v.ok*2,`Nhớ ${v.ok}/${v.C.length} thẻ`);
+  z.innerHTML=`<p class="muted">Thẻ ${v.i+1}/${v.C.length}</p><div class="card"><div class="q" style="margin:0">${esc(cutS(v.C[v.i][0],300))}</div><div id="back" hidden><hr><div style="white-space:pre-wrap">${esc(v.C[v.i][1])}</div></div></div><div class="row" style="margin-top:14px" id="fc"><button class="pri" data-act="flip">Lật thẻ</button></div>`;
+}
+function finish(){
+  if(L.rev&&!L.revDone)return startReview();
+  const p=L.max?Math.round(L.got/L.max*100):0;
+  let extra=L.bonus+L.rb;if(L.mode==='million')extra+=L.lvl*4;
+  const gain=Math.max(5,Math.round(L.got/2)+20+extra);
+  const lv0=Math.floor(S.xp/300);S.xp+=gain;if(window.TRAM_GAME){TRAM_GAME.event('lesson');if(p>=60)TRAM_GAME.confetti();if(Math.floor(S.xp/300)>lv0)setTimeout(()=>TRAM_GAME.levelUp(Math.floor(S.xp/300)+1),900)}S.hist.push({d:today(),z:L.z,m:L.m||'',t:L.d.title,p});S.hist=S.hist.slice(-80);mark();flush();
+  const k=L.z==='eng'?L.m:L.z,nk=KEYS.find(x=>x!==k&&bankNew(x).length),left=KEYS.reduce((n,x)=>n+bankNew(x).length,0);
+  const modeLine=L.mode==='million'?`Bạn mang về <b>${L.lvl?L.prz[L.lvl-1]:'0 đồng'}</b> (tiền ảo) · `:L.mode==='survival'?`Còn ${Math.max(0,L.hearts)} mạng · `:'';
+  chime([523,659,784],1);
+  $('#pz').innerHTML='';
+  $('#iz').innerHTML=`<div class="load"><p class="muted">Kết quả bài "${esc(L.d.title)}" · ${MAIN[L.mode].name}</p><div class="score">${p}%</div><p>${modeLine}<b>+${gain} XP</b> (gồm ${extra>=0?'+':''}${extra} XP thưởng từ trò chơi) · hôm nay đã học ${Math.floor((S.days[today()]||0)/60)}/90 phút</p>${L.d.tip?`<div class="ex" style="text-align:left;max-width:620px"><b>Rút ra:</b> ${esc(L.d.tip)}</div>`:''}<p class="muted">${left?'Trong kho còn '+left+' bài chưa học.':'Đã học hết bài trong kho!'}</p><div class="row" style="justify-content:center">${nk?`<button class="pri" data-act="nextday" data-k="${nk}">Bài tiếp: ${esc(kName(nk))}</button>`:''}<button class="${nk?'sec2':'pri'}" data-act="again">Học thêm bài mới khu này</button><button class="sec2" data-act="home">Về trạm</button></div></div>`;
+}
+st.addEventListener('change',e=>{const s=e.target.closest('.cz');if(s)s.classList.remove('ok','bad')});
+st.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||!L||!L.d)return;const a=b.dataset.act;
+  if(a==='opt')pickOpt(+b.dataset.k);
+  else if(a==='next'){L.i++;L.spun=false;L.mult=1;renderItem();st.scrollTop=0}
+  else if(a==='grade')grade();
+  else if(a==='self')selfScore(+b.dataset.v);
+  else if(a==='setmode'){L.mode=b.dataset.v;showPick()}
+  else if(a==='reroll')roll();
+  else if(a==='gogame')startGame();
+  else if(a==='spin')spin(b);
+  else if(a==='life')useLife(b.dataset.v,b);
+  else if(a==='revive'){if((S.coins||0)>0){S.coins--;mark();flush()}else L.mode='classic';L.hearts=1;L.i++;renderItem();st.scrollTop=0}
+  else if(a==='endnow'){L.i=L.d.items.length;renderItem()}
+  else if(a==='tf')tfAns(b.dataset.v==='1');
+  else if(a==='ml'){L.rv.sel=+b.dataset.i;document.querySelectorAll('[data-act=ml]').forEach(x=>x.classList.toggle('sel',x===b))}
+  else if(a==='mr'){const v=L.rv;if(v.sel<0){$('#mmsg').textContent='Chọn một câu bên trái trước nha.';return}
+    const l=document.querySelector(`[data-act=ml][data-i="${v.sel}"]`);
+    if(+b.dataset.i===v.sel){b.classList.add('ok');l.classList.add('ok');l.classList.remove('sel');b.disabled=l.disabled=true;v.done++;v.sel=-1;chime([880,1175]);if(v.done===v.P.length)reviewEnd(v.P.length*3-v.miss*2,`Ghép đúng hết, sai ${v.miss} lần`)}
+    else{v.miss++;b.classList.add('bad');chime([330]);setTimeout(()=>b.classList.remove('bad'),500)}}
+  else if(a==='czcheck'){let ok=0;document.querySelectorAll('.cz').forEach(s=>{const r=L.rv.toks[+s.dataset.i].toLowerCase(),y=s.value===r;if(y)ok++;s.classList.add(y?'ok':'bad');if(!y)s.insertAdjacentHTML('afterend',`<b class="fix"> (${esc(r)})</b>`);s.disabled=true});b.disabled=true;reviewEnd(ok*3,`Điền đúng ${ok}/${L.rv.ch.length} chỗ`)}
+  else if(a==='flip'){$('#back').hidden=false;$('#fc').innerHTML=`<button class="pri" style="--z:#1f8a4c;--zi:#fff" data-act="fcr" data-v="1">Nhớ rồi</button><button class="sec2" data-act="fcr" data-v="0">Chưa nhớ</button>`}
+  else if(a==='fcr'){if(b.dataset.v==='1')L.rv.ok++;L.rv.i++;flashCard()}
+  else if(a==='fin'){L.revDone=true;finish()}
+  else if(a==='play'){if(L.d.audio){hush();aud=new Audio(L.d.audio);aud.playbackRate=rate;aud.play().catch(()=>{aud=null;say(L.d.passage)})}else say(L.d.passage)}
+  else if(a==='hush')hush();
+  else if(a==='rate'){rate=+b.dataset.r;if(aud)aud.playbackRate=rate;document.querySelectorAll('[data-act=rate]').forEach(x=>{const on=+x.dataset.r===rate;x.style.background=on?'var(--z)':'';x.style.color=on?'var(--zi)':''})}
+  else if(a==='tr'){const t=$('#trx');t.hidden=!t.hidden;b.textContent=t.hidden?'Xem lời':'Ẩn lời'}
+  else if(a==='sayq')say(L.d.items[L.i].q.replace(/^Part \d:\s*/,''));
+  else if(a==='saym')say(L.d.items[L.i].model);
+  else if(a==='again'){const{z,m}=L;newLesson(z,m)}
+  else if(a==='nextday'){const[z,m]=kz(b.dataset.k);newLesson(z,m)}
+  else if(a==='sayit'){const it=L.d.items[L.i];say(it.say,'vi').then(ok=>{if(!ok){const t=$('#sayT');if(t)t.hidden=false}})}
+  else if(a==='showsay'){const t=$('#sayT');t.hidden=!t.hidden;b.textContent=t.hidden?'Hiện chữ':'Ẩn chữ'}
+  else if(a==='home')closeStage();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!st.hidden)closeStage();
+  else if(/^[1-4]$/.test(e.key)&&!st.hidden&&L&&L.d&&!/^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName)){const b=document.querySelector(`#stage .opt[data-k="${+e.key-1}"]`);if(b&&!b.disabled)b.click()}});
+$('#zones').addEventListener('click',e=>{
+  const o=e.target.closest('[data-oth]'),u=e.target.closest('[data-oundo]');
+  if(o){let m=o.dataset.oth==='x'?Math.round(+$('#oMin').value||0):+o.dataset.oth;if(!(m>0&&m<=300)){toast('Nhập số phút từ 1 đến 300 nhé.');return}
+    const t=today(),n=o.dataset.oth==='x'?$('#oNote').value.trim().slice(0,60):'',d=new Date();
+    S.other[t]=(S.other[t]||0)+m;S.olog=(S.olog||[]).concat({id:Date.now(),d:t,m,n,h:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}).slice(-60);
+    addTime(m*60);mark();flush();chime([660,880]);toast(`Đã cộng ${m} phút việc khác vào hôm nay.`);renderHome()}
+  if(u){const id=+u.dataset.oundo,x=(S.olog||[]).find(y=>y.id===id);if(!x)return;S.olog=S.olog.filter(y=>y.id!==id);S.other[x.d]=Math.max(0,(S.other[x.d]||0)-x.m);if(x.d===today())addTime(-x.m*60);mark();flush();renderHome()}
+});
+$('#zones').addEventListener('click',e=>{const b=e.target.closest('[data-new]');if(b&&b.classList.contains('thumbs')){openObs();return}if(!b)return;if(b.dataset.new==='anh')openPhoto();else if(b.dataset.new==='obs')openObs();else newLesson(b.dataset.new,b.dataset.m||'')});
+
+/* ---------- khu chụp ảnh ---------- */
+const CHAL=['Chân dung một người thân, mắt nằm ở đường 1/3 phía trên khung','Một món ăn hoặc ly nước, chụp góc 45 độ, ánh sáng từ cửa sổ','Một con đường hoặc hành lang có đường dẫn mắt hướng vào chủ thể','Cảnh có đường chân trời, đặt chân trời ở đường 1/3, giữ thật thẳng','Chụp ngược sáng lúc chiều muộn (giờ vàng), chạm lấy nét vào mặt','Chụp khung trong khung: qua cửa sổ, cánh cổng hoặc tán lá','Một đồ vật đặt lệch 1/3, nền thật gọn, không vật thừa','Ảnh lớp học hoặc góc bàn giáo viên, kể được một câu chuyện','Chụp từ góc thấp (ngồi xuống ngang tầm trẻ em hoặc vật nhỏ)','Chụp đối xứng: cổng trường, hành lang, mặt nước phản chiếu','Ảnh đại diện chuyên nghiệp cho chính mình, nền đơn giản, ánh sáng mềm','Nhóm 3 đồ vật (quy tắc số lẻ), sắp xếp thành hình tam giác','Một người đang di chuyển, chừa khoảng trống phía trước hướng đi','Chi tiết cận cảnh: tay, chữ viết, hoa văn, lấp đầy khung hình'];
+const chalToday=()=>{const d=new Date();return CHAL[(d.getDate()+d.getMonth()*31)%CHAL.length]};
+const RATIOS=[['Gốc',0],['1:1',1],['4:5',.8],['3:2',1.5],['16:9',16/9],['9:16',9/16]];
+let P=null;
+function openPhoto(){openStage('anh','');if(!running)setRun(true);L={z:'anh',photo:true};P=null;renderPhoto()}
+function renderPhoto(){
+  $('#pz').innerHTML=`<h2>Chụp ảnh như thợ</h2><p class="muted">Chọn một bức ảnh bạn chụp. App đo ánh sáng, độ nét, độ nghiêng và bố cục ngay trên máy, chỉ cách chụp lại và chỉnh sẵn một bản từ chính ảnh của bạn. Ảnh không được gửi đi đâu.</p><div class="ex" style="white-space:normal"><b>Thử thách hôm nay:</b> ${esc(chalToday())} <button class="chip" data-pa="usechal" style="margin-left:6px">Lấy làm mục tiêu</button></div>`;
+  $('#iz').innerHTML=`<label class="drop" id="drop"><input type="file" accept="image/*" id="pf" hidden><span id="dropT"><b>Bấm để chọn ảnh</b><br><span class="muted">hoặc kéo thả ảnh vào đây · JPG, PNG</span></span><img id="pv" hidden alt="Ảnh bạn gửi"></label>
+  <label for="goal" style="display:block;font-weight:700;margin:16px 0 6px">Chú thích, mục tiêu chụp (không bắt buộc)</label>
+  <textarea id="goal" style="min-height:90px" placeholder="Ví dụ: ảnh đại diện Zalo cho mình; chụp món ăn đăng Facebook; ảnh lớp đi dã ngoại…"></textarea>
+  <div class="row" style="margin-top:12px"><button class="pri" data-pa="go" id="pgo" disabled>Xem nhận xét</button><span class="muted" id="pmsg"></span></div><div id="pres"></div>`;
+  const f=$('#pf');f.onchange=()=>f.files[0]&&loadPhoto(f.files[0]);
+  const dr=$('#drop');dr.ondragover=e=>{e.preventDefault();dr.classList.add('over')};dr.ondragleave=()=>dr.classList.remove('over');
+  dr.ondrop=e=>{e.preventDefault();dr.classList.remove('over');const x=e.dataTransfer.files[0];if(x)loadPhoto(x)};
+}
+async function loadPhoto(file){
+  const msg=$('#pmsg');msg.textContent='Đang đọc ảnh…';
+  try{
+    const url=URL.createObjectURL(file);const img=new Image();
+    await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('decode'));img.src=url});
+    const W=img.naturalWidth,H=img.naturalHeight,s=Math.min(1,1568/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*s);c.height=Math.round(H*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));
+    P={img,url,W,H,blob,e:null};
+    const pv=$('#pv');pv.src=url;pv.hidden=false;$('#dropT').innerHTML='<span class="muted">Bấm để đổi ảnh khác</span>';
+    $('#pgo').disabled=false;msg.textContent='';$('#pres').innerHTML='';
+  }catch(e){msg.textContent='Không đọc được ảnh này. Nếu là ảnh HEIC của iPhone, hãy đổi sang JPG (Cài đặt › Camera › Định dạng › Tương thích nhất) rồi gửi lại.'}
+}
+/* Máy tự đo ảnh: sáng, tương phản, nét, độ nghiêng, vị trí điểm nhấn. Không gửi ảnh đi đâu, không nhận ra được nội dung ảnh. */
+const cl=(v,lo,hi)=>Math.max(lo,Math.min(hi,+v||0));
+function grayOf(img,max){
+  const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height,s=Math.min(1,max/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.max(8,Math.round(W*s));c.height=Math.max(8,Math.round(H*s));
+  const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data,n=c.width*c.height,Y=new Float32Array(n);
+  for(let i=0;i<n;i++)Y[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];return{w:c.width,h:c.height,d,Y};
+}
+function measurePhoto(img){
+  const{w,h,d,Y}=grayOf(img,480),n=w*h;let sum=0,sq=0,hi=0,lo=0,R=0,B=0,sat=0;
+  for(let i=0;i<n;i++){const y=Y[i],r=d[i*4],g=d[i*4+1],b=d[i*4+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);sum+=y;sq+=y*y;if(y>250)hi++;if(y<8)lo++;R+=r;B+=b;sat+=mx?(mx-mn)/mx:0}
+  const mean=sum/n,std=Math.sqrt(Math.max(0,sq/n-mean*mean));
+  // nét: lấy vùng nét nhất, vì hậu cảnh mờ là chuyện bình thường
+  const g2=grayOf(img,1000),T=[],tw=Math.floor(g2.w/10),th=Math.floor(g2.h/10);
+  for(let ty=0;ty<10;ty++)for(let tx=0;tx<10;tx++){let a=0,b=0,k=0;for(let y=Math.max(1,ty*th);y<Math.min(g2.h-1,(ty+1)*th);y++)for(let x=Math.max(1,tx*tw);x<Math.min(g2.w-1,(tx+1)*tw);x++){const i=y*g2.w+x,v=4*g2.Y[i]-g2.Y[i-1]-g2.Y[i+1]-g2.Y[i-g2.w]-g2.Y[i+g2.w];a+=v;b+=v*v;k++}if(k)T.push(b/k-(a/k)**2)}
+  T.sort((a,b)=>b-a);const sharp=T.slice(0,10).reduce((s,v)=>s+v,0)/Math.max(1,Math.min(10,T.length));
+  // cạnh: điểm nhấn, và độ nghiêng (thử từng góc, góc nào các cạnh dồn thành hàng rõ nhất là góc nghiêng)
+  const pts=[],cellW=24,cellH=24,cells=new Float32Array(cellW*cellH);let tot=0;
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,gx=Y[i-w+1]+2*Y[i+1]+Y[i+w+1]-Y[i-w-1]-2*Y[i-1]-Y[i+w-1],gy=Y[i+w-1]+2*Y[i+w]+Y[i+w+1]-Y[i-w-1]-2*Y[i-w]-Y[i-w+1],m=Math.hypot(gx,gy);
+    cells[Math.floor(y/h*cellH)*cellW+Math.floor(x/w*cellW)]+=m;
+    if(m>90){if(Math.abs(gy)>3*Math.abs(gx))pts.push(x,y,Math.min(m,300),0);else if(Math.abs(gx)>3*Math.abs(gy))pts.push(x,y,Math.min(m,300),1)}}
+  let tilt=0;const step=Math.max(1,Math.ceil(pts.length/4/20000))*4,en=[],off=w+h;
+  if(pts.length>1200)for(let k=-32;k<=32;k++){const t=k*Math.PI/720,co=Math.cos(t),si=Math.sin(t),A=new Float32Array(3*off),B=new Float32Array(3*off);for(let i=0;i<pts.length;i+=step){const x=pts[i],y=pts[i+1],v=pts[i+2];if(pts[i+3])B[Math.round(x*co+y*si)+off]+=v;else A[Math.round(y*co-x*si)+off]+=v}let e=0;for(let i=0;i<3*off;i++)e+=A[i]*A[i]+B[i]*B[i];en.push(e)}
+  if(en.length){const top=Math.max(...en),md=en.slice().sort((a,b)=>a-b)[32],a=(en.indexOf(top)-32)/4;if(top/md>1.35&&Math.abs(a)>=1&&Math.abs(a)<8)tilt=a}
+  const sorted=[...cells].sort((a,b)=>b-a),cut=sorted[Math.floor(cells.length*.16)];let sx=0,sy=0,sw=0,edge=0,all=0;
+  cells.forEach((v,i)=>{const x=(i%cellW+.5)/cellW,y=(Math.floor(i/cellW)+.5)/cellH;all+=v;if(x<.09||x>.91||y<.09||y>.91)edge+=v;if(v>=cut){sx+=x*v;sy+=y*v;sw+=v}});
+  const cx=sw?sx/sw:.5,cy=sw?sy/sw:.5;let sp=0;cells.forEach((v,i)=>{if(v>=cut)sp+=v*Math.hypot((i%cellW+.5)/cellW-cx,(Math.floor(i/cellW)+.5)/cellH-cy)});
+  return{mean,std,k:cl((50/Math.max(12,std))**2,1,8),hi:hi/n,lo:lo/n,cast:(R-B)/n,sat:sat/n,sharp,tilt,cx,cy,spread:sw?sp/sw:0,edge:all?edge/all:0};
+}
+const GENRES=[
+ [/đại diện|avatar|chân dung|selfie|người thân|mặt/i,'Chân dung','Máy ngang tầm mắt hoặc cao hơn mắt một chút.',['Cho người mẫu đứng cạnh cửa sổ, mặt quay chếch 45 độ về phía sáng.','Lùi lại 1,5 đến 2 mét rồi dùng ống 2x, đừng dùng ống siêu rộng vì sẽ méo mặt.','Chạm lấy nét vào mắt gần máy hơn.','Để mắt nằm ở đường 1/3 phía trên, chừa khoảng trống nhỏ trên đầu.','Nền cách người ít nhất 1 mét và không có cột, cây mọc ra từ đầu.']],
+ [/món|đồ ăn|ăn|ly|nước|cà phê|bánh/i,'Đồ ăn, thức uống','Góc 45 độ cho ly và món có chiều cao, chụp thẳng từ trên xuống cho món dẹt.',['Đặt món cạnh cửa sổ, tắt đèn vàng trong phòng.','Để ánh sáng đi từ phía sau hoặc bên hông món ăn.','Lau mép đĩa, dọn khăn giấy và đồ thừa quanh bàn.','Chạm lấy nét vào phần ngon nhất, kéo sáng lên một chút.']],
+ [/phong cảnh|đường|biển|núi|hoàng hôn|chân trời|kiến trúc|cổng|hành lang/i,'Phong cảnh, kiến trúc','Đứng thẳng, giữ máy song song với cảnh để đường dọc không bị ngã.',['Bật lưới 3x3 trong cài đặt camera.','Đặt đường chân trời ở vạch 1/3 trên hoặc dưới, giữ thật ngang.','Tìm con đường, hàng rào hay dãy cột dẫn mắt vào điểm chính.','Chụp trong một giờ sau bình minh hoặc trước hoàng hôn.']],
+ [/lớp|học sinh|nhóm|bạn bè|gia đình|sự kiện|dã ngoại/i,'Nhóm người, sự kiện','Máy ngang tầm mắt cả nhóm; trẻ em thì ngồi xuống cho ngang tầm.',['Xếp người so le, không ai che mặt ai.','Đứng xoay lưng về phía ánh sáng, để ánh sáng rơi lên mặt mọi người.','Chụp liền 3 đến 5 tấm để tránh người nhắm mắt.','Chừa lề hai bên, đừng cắt ngang tay chân.']]];
+function photoReport(m,goal,W,H){
+  const G=GENRES.find(x=>new RegExp('(?<!\\p{L})('+x[0].source+')(?!\\p{L})','iu').test(goal))||[0,'Ảnh chưa ghi thể loại','Thử ba góc: ngang tầm mắt, thấp sát vật, và từ trên xuống, rồi chọn tấm gọn nhất.',['Bật lưới 3x3 trong cài đặt camera.','Tiến lại gần thay vì phóng to bằng hai ngón tay.','Chọn một điểm chính, đặt nó vào giao điểm của lưới.','Chạm lấy nét vào điểm chính, rồi kéo thanh sáng cho vừa mắt.']];
+  const good=[],fix=[],guide=G[3].slice();let sc=9;const no=(p,t,g)=>{sc-=p;fix.push(t);if(g&&!guide.includes(g))guide.unshift(g)};
+  const sh=m.sharp*m.k;if(sh<45)no(2.5,'Ảnh bị nhòe: cả chỗ rõ nhất cũng không nét.','Lau ống kính, giữ máy bằng hai tay, tì khuỷu vào người rồi mới bấm.');else if(sh<130)no(1,'Ảnh hơi mềm nét.','Chạm lấy nét đúng vào chủ thể và nín thở một nhịp khi bấm.');else good.push('Có vùng nét rõ, không bị rung tay.');
+  if(m.mean<80)no(1.5,`Ảnh tối (độ sáng trung bình ${Math.round(m.mean)}/255).`,'Quay chủ thể về phía nguồn sáng, hoặc kéo thanh sáng lên sau khi chạm lấy nét.');else if(m.mean>178)no(1.2,`Ảnh quá sáng (độ sáng trung bình ${Math.round(m.mean)}/255).`,'Chạm vào vùng sáng nhất rồi kéo thanh sáng xuống.');else good.push('Độ sáng chung vừa mắt.');
+  if(m.hi>.06)no(1,`Khoảng ${Math.round(m.hi*100)}% ảnh trắng xóa, mất chi tiết. Nếu đó là nền trắng có chủ ý thì bỏ qua.`,'Tránh nắng gắt giữa trưa, tìm bóng râm hoặc bật HDR.');
+  if(m.lo>.18)no(.8,`Khoảng ${Math.round(m.lo*100)}% ảnh đen đặc, mất chi tiết.`);
+  if(m.std<34)no(.8,'Ảnh hơi bệt, sáng tối gần bằng nhau.');else if(m.std<=80)good.push('Sáng tối tách lớp rõ.');
+  if(m.tilt)no(Math.min(1.5,.5+Math.abs(m.tilt)*.2),`Các đường thẳng trong ảnh nghiêng khoảng ${Math.abs(m.tilt).toFixed(1).replace('.',',')} độ.`,'Căn đường chân trời hoặc cạnh bàn, cạnh cửa theo vạch lưới trước khi bấm.');else good.push('Không thấy đường thẳng nào bị nghiêng rõ.');
+  const third=Math.min(...[[1/3,1/3],[2/3,1/3],[1/3,2/3],[2/3,2/3]].map(([a,b])=>Math.hypot(m.cx-a,m.cy-b))),mid=Math.hypot(m.cx-.5,m.cy-.5);
+  if(m.spread>.365)no(.8,'Chi tiết rải khắp ảnh nên mắt không biết nhìn vào đâu trước.','Bước lại gần hoặc dọn bớt đồ để chỉ còn một điểm chính.');else if(third<.13)good.push('Vùng nhiều chi tiết nhất nằm gần điểm 1/3.');else if(mid<.08)good.push('Vùng nhiều chi tiết nhất nằm giữa khung, hợp với ảnh đối xứng.');else no(.5,'Vùng nhiều chi tiết nhất chưa rơi vào điểm 1/3 hay chính giữa.');
+  if(m.edge>.42)no(.7,'Rìa ảnh nhiều chi tiết thừa, dễ kéo mắt ra ngoài.');
+  if(Math.max(W,H)<1000)no(.6,`Ảnh nhỏ (${W}×${H}), phóng to sẽ vỡ. Lấy file gốc trong máy thay vì ảnh tải từ mạng xã hội.`);
+  if(m.cast>45)fix.push('Màu ngả vàng cam.');else if(m.cast<-28)fix.push('Màu ngả xanh lạnh.');
+  const rn=/đại diện|avatar/i.test(goal)?'1:1':/story|tiktok|reel/i.test(goal)?'9:16':/facebook|instagram|\bfb\b|\big\b/i.test(goal)?'4:5':'Gốc';
+  const center=mid<.1||rn==='1:1'||m.spread>.365,s=center?.94:.86,px=center||rn!=='Gốc'?.5:(m.cx<.5?1/3:2/3),py=center?.5:(m.cy<.5?1/3:2/3);
+  const rv=(RATIOS.find(r=>r[0]===rn)||RATIOS[0])[1],q=rv?rv*H/W:1,cw=Math.min(1,q)*s,ch=cw/q;
+  const adj=[];const b=m.mean<95?cl((112-m.mean)*.55,4,30):m.mean>165?cl((150-m.mean)*.4,-22,-4):0,c=m.std<42?cl((46-m.std)*.7,3,18):0,sa=m.sat<.16?10:m.sat>.62?-10:0,wa=m.cast>45?-10:m.cast<-28?10:0;
+  if(m.tilt)adj.push('xoay cho thẳng');if(b)adj.push(b>0?'tăng sáng':'giảm sáng');if(c)adj.push('tăng tương phản');if(sa)adj.push(sa>0?'thêm màu':'bớt màu');if(wa)adj.push(wa>0?'làm ấm':'làm mát');adj.push(rn!=='Gốc'?'cắt về tỉ lệ '+rn+' quanh điểm nhấn':center?'cắt nhẹ viền':'cắt để điểm nhấn vào vạch 1/3');
+  sc=Math.round(cl(sc,1,10));
+  return{score:sc,genre:G[1],verdict:(sc>=8?'Ảnh ổn về kỹ thuật.':sc>=6?'Ảnh dùng được, sửa vài chỗ là đẹp hơn.':'Nên chụp lại, vì có lỗi kỹ thuật khó cứu bằng chỉnh sửa.')+' Đây là điểm máy đo về sáng, nét, thẳng và bố cục. Máy không hiểu nội dung ảnh, nên cảm xúc và câu chuyện thì bạn tự đánh giá.',
+    good,fix:fix.length?fix:['Máy không đo thấy lỗi kỹ thuật nào rõ.'],guide:guide.slice(0,6),angle:G[2],ratio:rn,crop:{x:cl(m.cx-px*cw,0,1-cw),y:cl(m.cy-py*ch,0,1-ch),w:cw,h:ch},rotate:Math.round(-m.tilt*2)/2,adjust:{brightness:Math.round(b),contrast:Math.round(c),saturation:sa,warmth:wa},why_edit:adj.join(', ')+'.'};
+}
+function analyzePhoto(){
+  if(!P)return;const btn=$('#pgo'),msg=$('#pmsg');btn.disabled=true;msg.textContent='Đang đo ảnh…';
+  setTimeout(()=>{
+    if(!L||!L.photo||!P)return;
+    try{
+      const g=photoReport(measurePhoto(P.img),$('#goal').value.trim(),P.W,P.H),ad=g.adjust;msg.textContent='';
+      P.g=g;P.e={crop:g.crop,ratio:(RATIOS.find(x=>x[0]===g.ratio)||RATIOS[0])[1],rot:cl(g.rotate,-10,10),b:ad.brightness,c:ad.contrast,s:ad.saturation,w:ad.warmth,grid:true};
+      P.e0=JSON.parse(JSON.stringify(P.e));fitRatio();
+      const sc=g.score,gain=20+sc*2;
+      S.xp+=gain;S.hist.push({d:today(),z:'anh',m:'',t:'Ảnh: '+g.genre,p:sc*10});S.hist=S.hist.slice(-80);mark();flush();
+      chime(sc>=7?[523,659,784]:[660,880]);showPhotoResult(sc,gain);$('#pres').scrollIntoView({block:'start'});
+    }catch(e){btn.disabled=false;msg.textContent='Chưa đo được ảnh này, bạn thử ảnh khác nhé.'}
+  },30);
+}
+function fitRatio(){
+  const e=P.e,{W,H}=P;let cx=(e.crop.x+e.crop.w/2)*W,cy=(e.crop.y+e.crop.h/2)*H,cw=e.crop.w*W,ch=e.crop.h*H;
+  if(e.ratio){if(cw/ch>e.ratio)cw=ch*e.ratio;else ch=cw/e.ratio}
+  cw=Math.min(cw,W);ch=Math.min(ch,H);if(e.ratio){if(cw/ch>e.ratio)cw=ch*e.ratio;else ch=cw/e.ratio}
+  cx=Math.max(cw/2,Math.min(W-cw/2,cx));cy=Math.max(ch/2,Math.min(H-ch/2,cy));
+  e.crop={x:(cx-cw/2)/W,y:(cy-ch/2)/H,w:cw/W,h:ch/H};
+}
+function drawEdit(){
+  const cv=$('#cv');if(!cv||!P||!P.e)return;const e=P.e,{img,W,H}=P,ctx=cv.getContext('2d');
+  const cw=e.crop.w*W,ch=e.crop.h*H,s=Math.min(1,1600/Math.max(cw,ch)),ow=Math.max(1,Math.round(cw*s)),oh=Math.max(1,Math.round(ch*s));
+  cv.width=ow;cv.height=oh;ctx.save();
+  ctx.filter=`brightness(${1+e.b/100}) contrast(${1+e.c/100}) saturate(${1+e.s/100})`;
+  const r=e.rot*Math.PI/180,k=Math.abs(Math.cos(r))+Math.abs(Math.sin(r))*Math.max(ow/oh,oh/ow);
+  ctx.translate(ow/2,oh/2);ctx.rotate(r);ctx.scale(s*k,s*k);
+  ctx.drawImage(img,-(e.crop.x+e.crop.w/2)*W,-(e.crop.y+e.crop.h/2)*H);ctx.restore();
+  if(e.w){ctx.save();ctx.globalCompositeOperation='soft-light';ctx.fillStyle=e.w>0?`rgba(255,140,40,${e.w/60})`:`rgba(40,110,255,${-e.w/60})`;ctx.fillRect(0,0,ow,oh);ctx.restore()}
+  $('#cvw').classList.toggle('off',!e.grid);
+}
+function showPhotoResult(sc,gain){
+  const g=P.g,e=P.e,li=a=>(Array.isArray(a)?a:[a]).filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('');
+  const sl=(k,l,lo,hi)=>`<label class="sl"><span>${l}</span><input type="range" min="${lo}" max="${hi}" value="${e[k]}" data-sl="${k}"><b id="v_${k}">${e[k]}</b></label>`;
+  $('#pres').innerHTML=`<div class="ex ${sc>=7?'ok':sc<5?'bad':''}" style="margin-top:18px;white-space:normal"><b style="font-size:20px">${sc}/10 · ${esc(g.genre||'')}</b> · +${gain} XP<p style="margin:8px 0 0">${esc(g.verdict||'')}</p></div>
+  <div class="cmp"><figure><figcaption class="muted">Ảnh gốc</figcaption><img src="${P.url}" alt="Ảnh gốc"></figure><figure><figcaption class="muted">Bản máy chỉnh (cắt, xoay, chỉnh màu)</figcaption><div class="gridov" id="cvw"><canvas id="cv"></canvas></div></figure></div>
+  <div class="row" style="margin-top:10px">${RATIOS.map(([n,v])=>`<button class="chip ${e.ratio===v?'done':''}" data-pa="ratio" data-v="${v}">${n}</button>`).join('')}<button class="chip" data-pa="grid">Lưới 1/3</button></div>
+  <div class="sls">${sl('rot','Xoay (độ)',-10,10)}${sl('b','Độ sáng',-40,40)}${sl('c','Tương phản',-30,30)}${sl('s','Bão hoà màu',-40,40)}${sl('w','Ấm / lạnh',-30,30)}</div>
+  <div class="row" style="margin-top:8px"><button class="pri" data-pa="save">Lưu bản đã chỉnh</button><button class="sec2" data-pa="reset">Về bản máy đề xuất</button></div>
+  <div class="two" style="margin-top:22px"><section><h3 class="h3">Làm tốt</h3><ul>${li(g.good)}</ul><h3 class="h3">Cần sửa</h3><ul>${li(g.fix)}</ul></section>
+  <section><h3 class="h3">Chụp lại thế này</h3>${g.angle?`<p><b>Góc chụp:</b> ${esc(g.angle)}</p>`:''}<ol>${li(g.guide)}</ol>${g.why_edit?`<p class="muted"><b>Vì sao chỉnh như vậy:</b> ${esc(g.why_edit)}</p>`:''}</section></div>
+  <div class="row" style="margin-top:16px"><button class="pri" data-pa="again">Chọn ảnh khác</button><button class="sec2" data-pa="home">Về trạm</button></div>`;
+  drawEdit();
+}
+st.addEventListener('input',e=>{const s=e.target.closest('[data-sl]');if(!s||!P||!P.e)return;P.e[s.dataset.sl]=+s.value;$('#v_'+s.dataset.sl).textContent=s.value;drawEdit()});
+st.addEventListener('click',e=>{
+  const b=e.target.closest('[data-pa]');if(!b||!L||!L.photo)return;const a=b.dataset.pa;
+  if(a==='usechal'){const g=$('#goal');if(g)g.value=chalToday()}
+  else if(a==='go')analyzePhoto();
+  else if(a==='ratio'){P.e.ratio=+b.dataset.v;P.e.crop=JSON.parse(JSON.stringify(P.e0.crop));fitRatio();document.querySelectorAll('[data-pa=ratio]').forEach(x=>x.classList.toggle('done',x===b));drawEdit()}
+  else if(a==='grid'){P.e.grid=!P.e.grid;drawEdit()}
+  else if(a==='reset'){P.e=JSON.parse(JSON.stringify(P.e0));fitRatio();showPhotoResult(Math.round(+P.g.score||0),0)}
+  else if(a==='save'){const cv=$('#cv');cv.toBlob(bl=>{const u=URL.createObjectURL(bl),x=document.createElement('a');x.href=u;x.download='anh-da-chinh.jpg';x.click();setTimeout(()=>URL.revokeObjectURL(u),20000);toast('Đã lưu ảnh vào thư mục Tải xuống.')},'image/jpeg',.92)}
+  else if(a==='again'){P=null;renderPhoto();st.scrollTop=0}
+  else if(a==='home')closeStage();
+});
+
+/* ---------- quan sát ảnh thật (đọc vị) ---------- */
+const OBS=[
+{id:27274440,q:'Người đàn ông này đang làm gì, là người thế nào, có sở thích và thói quen gì?',scene:'Một người đàn ông trung niên làm việc một mình trên laptop trong căn phòng tường gạch. Nắng xiên thấp chiếu qua cửa sổ, nhiều khả năng là sáng sớm hoặc chiều muộn, không gian yên tĩnh như quán cà phê vắng hoặc phòng làm việc riêng.',people:[['Người đàn ông','Người làm việc trí óc, cẩn thận, hay cân nhắc kỹ trước khi viết. Thích đọc sách phát triển bản thân, cụ thể là triết lý khắc kỷ (Stoic). Có thói quen làm việc vào khung giờ yên tĩnh, kèm một tách cà phê.','Tay chống cằm, mắt nhìn màn hình, chỉ một tay trên bàn phím → đang đọc lại, suy nghĩ chứ không gõ liên tục. Hai cuốn sách trên bàn là "Courage Is Calling" và "The Obstacle Is the Way" của Ryan Holiday, đều về chủ nghĩa khắc kỷ. Áo polo gọn, đồng hồ đeo tay → chỉn chu, để ý giờ giấc.']],miss:['Tên hai cuốn sách, gợi ý rõ nhất về sở thích','Chỉ một tay đặt trên bàn phím','Nắng xiên thấp cho biết giờ trong ngày'],check:'Nhắc đến một ý trong sách của Ryan Holiday xem anh ấy có hào hứng không.'},
+{id:6829514,q:'Chuyện gì đang xảy ra ở quán này? Mỗi người đang làm gì? Hai người ngồi bàn cao có quan hệ gì?',scene:'Một quán cà phê nhỏ ban ngày. Ở quầy, cô khách áo đỏ đứng chờ món, nhân viên áo đen đứng tựa quầy. Ở bàn cao, hai người trẻ đang cùng làm việc trên máy tính bảng.',people:[['Hai người ở bàn cao','Bạn cùng nhóm hoặc đồng nghiệp đang bàn một dự án, không khí thoải mái. Cô gái áo jean đang trình bày, chàng trai đang nghe và đồng tình.','Cô gái chỉ tay vào màn hình, người nghiêng về phía trước → đang giải thích. Chàng trai cười, cầm bút → hưởng ứng, sẵn sàng ghi chú. Họ ngồi cạnh nhau chứ không đối diện → làm việc chung. Có thêm laptop cuối bàn, nước cam và ly cà phê mang đi → ngồi khá lâu.'],['Cô gái áo đỏ ở quầy','Khách đã gọi món xong, đang đợi lấy đồ hoặc đợi bạn.','Đứng tựa quầy, tay đặt trên mặt quầy, mắt nhìn ra chỗ khác chứ không nhìn nhân viên.'],['Người áo đen sau quầy','Nhân viên pha chế đang rảnh tay, chờ khách.','Đứng cạnh máy xay cà phê, tay chống quầy.']],miss:['Laptop thứ hai ở cuối bàn','Ly cà phê mang đi và ly nước cam','Hai người ngồi cạnh nhau, không đối diện'],check:'Đồng nghiệp khi rời quán hay chia việc ("vậy phần này em làm nha"); cặp đôi thì cử chỉ gần gũi hơn.'},
+{id:19050693,q:'Đây là kiểu không gian gì, mọi người đang làm gì? Cô gái tóc vàng đeo kính là người thế nào?',scene:'Một quán cà phê kiêm chỗ làm việc chung (co-working), nhiều cây xanh, cửa kính lớn. Gần như ai cũng mở laptop và ngồi lâu: đây là chỗ của người làm tự do hoặc làm việc từ xa.',people:[['Cô gái tóc vàng đeo kính','Người làm việc từ xa hoặc tự do, đang vừa nhắn tin vừa làm việc. Thích sự thoải mái, thích không gian xanh, có thói quen ngồi làm việc nhiều giờ ở quán.','Áo nỉ xám rộng khoác ngoài áo sọc → ưu tiên thoải mái. Một tay cầm điện thoại sát mặt, tay kia trên bàn phím → làm nhiều việc một lúc. Bình nước, cốc, túi vải trên bàn → chuẩn bị ngồi lâu.'],['Những người phía sau','Mỗi người làm việc riêng bằng laptop, ít nói chuyện với nhau.','Ai cũng nhìn màn hình, ngồi một mình hoặc cạnh người lạ.']],miss:['Bình nước lớn và nhiều cốc','Túi vải cạnh laptop','Cả phòng toàn laptop → nơi chuyên để ngồi làm việc'],check:'Người làm việc từ xa thường ngồi hơn 2 tiếng và gọi thêm nước giữa buổi.'},
+{id:30868432,q:'Cô bán hàng này đang làm gì, bán gì? Thói quen buôn bán của cô ấy ra sao?',scene:'Một góc chợ ở Việt Nam lúc chiều tối (đèn đã bật, trời còn sáng). Cô bán hàng đứng cạnh xe đẩy bán mắm, muối và đồ khô, phía sau là sạp quần áo.',people:[['Cô bán hàng','Người buôn bán lâu năm, nhanh nhẹn, chuẩn bị kỹ. Đang lấy hàng cho một đơn. Xe đẩy và xe máy cho thấy cô chở hàng đến chợ mỗi ngày.','Thùng vàng, hũ thủy tinh có muỗng sẵn → bán theo ký, múc tại chỗ (mắm, ruốc, muối ớt). Rổ khô cá trên yên xe máy → hàng chở bằng xe máy. Túi ni lông treo sẵn trên tay và xe → gói liền tay. Khẩu trang → đứng chợ cả ngày, tránh bụi và mùi. Người nghiêng về thùng, tay cầm túi → đang múc hàng.']],miss:['Rổ khô cá trên yên xe máy','Bóng đèn treo trên xe đẩy → bán tới tối','Biển hiệu sạp quần áo phía sau → đang ở trong chợ'],check:'Mua thử: người bán lâu năm múc, cân, gói rất nhanh và nói giá ngay.'},
+{id:31001974,q:'Ở sạp này chuyện gì đang diễn ra? Ai là người bán, ai là khách, họ đang ở bước nào của việc mua bán?',scene:'Một chợ trái cây, rau ngoài trời ở Philippines (có xe jeepney phía sau), nắng chiều vàng. Mọi người mua bán quanh một sạp lớn.',people:[['Người phụ nữ áo sọc ngồi giữa','Chủ sạp, đang tính tiền hoặc chuyển khoản trên điện thoại cho khách.','Ngồi ghế nhựa sau sạp (người bán ngồi, khách đứng), cúi nhìn điện thoại bằng hai tay, túi đeo chéo đựng tiền.'],['Cô gái váy sọc cam đỏ','Khách đang chờ trả tiền hoặc chờ lấy hàng.','Đứng sát sạp, đeo túi, người hướng về chủ sạp.'],['Người đàn ông áo hồng bên phải','Khách đang xem hàng, chưa quyết mua.','Mắt nhìn chuối và cam, chưa giao dịch.'],['Bà cụ góc dưới trái','Người quen ở chợ hoặc người bán sạp bên, đang để ý người lạ là người chụp ảnh.','Quay đầu nhìn thẳng ống kính, vẻ dè chừng.']],miss:['Xe jeepney phía sau cho biết đây là Philippines','Nhiều người đeo khẩu trang','Túi đeo chéo của chủ sạp'],check:'Ở chợ, người ngồi cố định và cầm tiền là chủ sạp; khách thì đứng và đi lại.'},
+{id:984533,q:'Đây là cảnh gì, khoảng mấy giờ trong ngày? Ai đang làm gì?',scene:'Một quán ăn vặt ven đường ở Ấn Độ, nhiều khả năng buổi sáng. Quán chiên bánh kachori bày đầy mâm, khách đứng ăn và uống trà bằng cốc đất nung.',people:[['Người áo ba lỗ bên trái','Thợ chiên hoặc phụ bếp, làm cạnh chảo dầu nóng.','Áo ba lỗ (nóng), tay với lấy bánh, đứng sau quầy.'],['Những người đàn ông phía sau','Khách quen ghé ăn sáng nhanh, uống trà.','Cầm cốc nhỏ, đứng ăn tại chỗ.'],['Người áo sơ mi caro ở giữa','Khách đang chờ lấy phần hoặc chờ trả tiền.','Đứng thẳng, tay trống, nhìn về phía mâm bánh.'],['Người áo đỏ bên phải','Người bán hoặc người gói bánh.','Đứng phía trong, tay đang làm với bánh.']],miss:['Chồng cốc đất nung dùng một lần cho trà','Quạt điện → trời nóng','Chữ Hindi trên biển hiệu'],check:'Quán ăn sáng đông khoảng 7 đến 10 giờ rồi vắng dần.'},
+{id:18395403,q:'Đây là tiết học gì? Thầy giáo là người thế nào? Lớp đang chú ý ra sao?',scene:'Một tiết STEM (lập trình, mạch điện tử) ở một trường THCS tại Việt Nam, năm 2022. Phòng có máy chiếu, học sinh dùng laptop, trên trần treo các cuộn dây điện để cắm sạc máy.',people:[['Thầy giáo đứng giữa','Giáo viên trẻ dạy STEM, nhiệt tình, hay dùng tay khi giảng, ăn mặc chỉn chu kiểu công sở.','Đang nói, hai tay giơ ra giải thích. Bảng ghi "learn.garastem.com", màn hình chiếu slide về các dự án với bo mạch HaloCode → dạy theo giáo trình STEM. Đứng giữa lớp chứ không đứng sau bàn → thích tương tác.'],['Học sinh','Khoảng một nửa nhìn thầy, số còn lại nhìn laptop hoặc quay sang bạn.','Áo đồng phục trắng, khăn quàng đỏ, vài em mở laptop.']],miss:['Cuộn dây điện treo trần để sạc laptop','Năm 2022 ghi trên bảng','Địa chỉ web giáo trình trên bảng'],check:'Nội dung màn hình chiếu là dấu hiệu chắc nhất cho biết môn học.'},
+{id:8617970,q:'Chuyện gì đang diễn ra? Thầy giáo là người thế nào? Lớp này thuộc kiểu trường gì?',scene:'Một tiết Địa lý ở lớp học nhỏ, sáng sủa, hiện đại. Thầy chỉ lên bản đồ thế giới và đặt câu hỏi, hai bạn giơ tay xin trả lời.',people:[['Thầy giáo','Giáo viên trẻ, phong cách hiện đại, dạy theo kiểu hỏi đáp, khuyến khích học sinh phát biểu.','Que chỉ đặt trên bản đồ nhưng mặt quay về lớp → đang hỏi. Vest khoác ngoài áo thun → kết hợp lịch sự với thoải mái.'],['Học sinh','Chú ý, hào hứng phát biểu.','Hai bạn giơ tay, ai cũng hướng về bảng.']],miss:['Sĩ số ít, chỉ khoảng 6 đến 8 em → lớp nhỏ, có thể là trường tư hoặc quốc tế','Đồng phục có áo ghi lê','Quả lê trên bàn đầu'],check:'Đếm số bàn ghế: phòng chỉ khoảng chục chỗ là lớp nhỏ.'},
+{id:3171200,q:'Đây là dịp gì? Mỗi người trong gia đình đang làm gì? Gia đình này có thói quen, sở thích gì?',scene:'Một bữa tối gia đình ấm cúng ở nhà, có nến, rượu vang, món nướng: nhiều khả năng là dịp lễ (Giáng sinh, Lễ Tạ ơn) hoặc ngày kỷ niệm.',people:[['Người đàn ông áo đỏ','Người nấu hoặc chủ bữa tiệc, đang cắt và chia món chính cho cả nhà.','Cầm dao nĩa trên khay món nướng, mỉm cười nhìn món ăn.'],['Người phụ nữ tóc vàng','Người mẹ, vừa ôm con vừa chuyền món, vui vẻ, chăm lo.','Một tay cầm bát, tay kia vòng qua bé gái, cười tươi.'],['Bé gái','Đang chờ được chia món.','Hai tay chắp trên bàn, mắt nhìn món ăn.']],miss:['Máy pha cà phê espresso trên bàn bếp → nhà thích cà phê','Nhiều nến trắng thắp giữa bàn → dịp đặc biệt','Bình cành khô trên kệ → thích trang trí kiểu mộc'],check:'Bữa tối thường ngày ít khi vừa thắp nhiều nến vừa rót vang; có cả hai thường là dịp lễ.'},
+{id:8507673,q:'Đây là bữa ăn gì? Ai là ai trong gia đình này? Sở thích của gia đình thể hiện ở đâu?',scene:'Bữa trưa cuối tuần của gia đình ba thế hệ trong căn bếp sáng sủa, có lasagna, bánh mì, cam, rượu vang trắng.',people:[['Ông cụ đeo kính bên phải','Ông, ăn ngon miệng, chỉn chu.','Đang đưa nĩa lên miệng; đồng hồ, áo sơ mi sọc.'],['Bà cụ áo hoa văn','Bà, người được cả nhà hướng về, vui vẻ lắng nghe.','Ngồi giữa bàn, cười nhìn người đang chuyền món.'],['Người đàn ông áo xanh đậm','Con trai, nhiều khả năng là chủ nhà, đang chuyền đồ ăn cho mọi người.','Hai tay nâng tô, nghiêng về phía bà.'],['Hai đứa trẻ','Các cháu, uống nước cam thay rượu.','Ly nước cam trước mặt cậu bé.']],miss:['Máy đánh chữ cũ và điện thoại quay số trên kệ → thích đồ cổ, đồ vintage','Kệ sách đầy → thích đọc','Ánh sáng tự nhiên từ cửa sổ → bữa trưa, không phải bữa tối'],check:'Hỏi về chiếc máy đánh chữ: người sưu tầm đồ cũ thường kể rất say mê.'},
+{id:4261999,q:'Mọi người đang chuẩn bị cho chuyện gì? Ai đang làm gì, ai là người cầm trịch?',scene:'Cả gia đình đang dọn bàn cho một bữa tiệc ở nhà: nến, ly vang, đồ ăn bày đĩa đẹp, ai cũng ăn mặc tươm tất. Có thể là ngày lễ hoặc đón khách.',people:[['Hai người phụ nữ ở hai đầu bàn','Người đứng bếp chính, đang bày món, phối hợp nhịp nhàng, rất quen việc: họ là người cầm trịch.','Cả hai cúi xuống bàn, tay đặt đĩa và bát, mắt tập trung vào cách bày.'],['Cô bé áo vàng','Đang phụ giúp hoặc học cách bày bàn.','Đứng giữa, chăm chú nhìn đĩa món ăn.'],['Chàng trai phía sau','Phụ bếp, đang làm món ở quầy.','Cúi xuống quầy, tay cầm đồ ăn.'],['Hai người đàn ông bên trái','Một người với lấy đồ trên quầy, người kia đứng nhìn, chưa tham gia nhiều.','Đứng xa bàn chính, tư thế thả lỏng.']],miss:['Ly vang còn trống → tiệc chưa bắt đầu','Nến chưa thắp','Trang sức, khăn đội đầu, váy đẹp → dịp đặc biệt'],check:'Người cầm trịch là người mà những người khác cứ hỏi "cái này để đâu?".'},
+{id:7651715,q:'Hai người này đang nói chuyện gì? Ai có vị trí cao hơn? Mỗi người đang cảm thấy thế nào?',scene:'Một cuộc trao đổi công việc trong văn phòng hiện đại: người phụ nữ đứng nói, người đàn ông ngồi trước laptop.',people:[['Người phụ nữ đứng','Người dẫn dắt (quản lý, trưởng nhóm hoặc phụ trách dự án), đang góp ý hoặc giao việc; tự tin, nói thẳng.','Đứng, hai tay chống bàn, người chồm về phía trước → chiếm không gian, nắm thế chủ động. Nhìn thẳng vào người kia khi nói.'],['Người đàn ông ngồi','Đang nhận góp ý hoặc chỉ đạo, có vẻ hơi né hoặc đang nghĩ cách đáp.','Mắt nhìn xuống bàn phím chứ không nhìn người nói, miệng hơi nhếch, tay vẫn đặt trên laptop.']],miss:['Tập hồ sơ màu vàng giữa bàn → đang bàn một tài liệu cụ thể','Ly nước đầy chưa uống','Không ai cười → không khí nghiêm túc'],check:'Sau đó người nhận việc thường mở ngay tài liệu đang bàn hoặc ghi chú lại.'},
+{id:374912,q:'Chàng trai đang ở đâu, làm gì? Sở thích và thói quen của anh ấy?',scene:'Sân ga tàu điện ngầm. Chàng trai đứng chờ tàu và chọn nhạc hoặc podcast trên điện thoại.',people:[['Chàng trai đeo tai nghe','Người đi làm hoặc đi học bằng tàu hằng ngày; mê nghe nhạc, coi trọng chất âm; thích tách mình khỏi tiếng ồn khi di chuyển.','Tai nghe chụp tai cỡ lớn có dây (dây đỏ cắm vào điện thoại) → ưu tiên chất âm hơn sự tiện của tai nghe không dây. Đứng sát vạch vàng, cúi nhìn điện thoại, không nhìn bảng giờ → quen tuyến. Áo len trơn, tóc gọn → phong cách đơn giản.']],miss:['Dây tai nghe màu đỏ','Đứng sát vạch vàng → tàu sắp tới hoặc rất quen tuyến','Không mang túi → chuyến đi ngắn'],check:'Hỏi họ hay nghe bằng ứng dụng gì: người dùng tai nghe chụp có dây thường rất kỹ về âm thanh.'},
+{id:7251520,q:'Người đàn ông đang chờ gì? Anh ấy là người thế nào?',scene:'Một trạm chờ xe buýt vắng vào buổi tối. Biển cấm hút thuốc ghi tiếng Ba Lan ("zakaz palenia"), nên đây là một thành phố ở Ba Lan.',people:[['Người đàn ông áo khoác nâu','Người chú trọng vẻ ngoài, thích phong cách cổ điển; điềm tĩnh, kiên nhẫn; có thể vừa tan làm hoặc đang chờ một người.','Áo khoác dạ màu lạc đà, cổ lọ đen, giày da bóng, kính gọng mỏng → ăn mặc chỉn chu có chủ đích. Ngồi thẳng, hai tay đan nhau, chân đặt ngay ngắn → bình tĩnh. Đầu quay sang một bên → nhìn về hướng xe hoặc người sẽ tới. Túi da đặt cạnh → đi làm về.']],miss:['Biển "zakaz palenia" (cấm hút thuốc, tiếng Ba Lan)','Túi đặt bên cạnh trên ghế','Trạm vắng tanh → giờ muộn'],check:'Chờ xe thì khi xe tới sẽ đứng dậy ngay; chờ người thì hay cầm điện thoại xem tin nhắn.'},
+{id:18262968,q:'Cặp đôi này đang làm gì? Họ là người địa phương hay khách du lịch? Dựa vào đâu?',scene:'Một trạm xe buýt ở trung tâm Budapest (Hungary), có bảng điện tử báo giờ xe tới. Cặp đôi đang bàn nên đi tuyến nào. Nhiều khả năng là khách du lịch hoặc người mới đến: họ phải đứng bàn và xem điện thoại, còn người địa phương thường đã biết tuyến.',people:[['Chàng trai','Đang giải thích hoặc hỏi ý cô gái về đường đi; người chủ động lên kế hoạch.','Một tay cầm điện thoại (có thể đang mở bản đồ), tay kia xòe ra như đang trình bày phương án, mặt quay sang cô gái.'],['Cô gái','Đang nghe, để chàng trai quyết; phong cách năng động, hợp thời trang.','Đứng sát, tay buông, mắt nhìn ra đường. Áo hoa đỏ trễ vai, quần jean rách, túi tote lớn → đồ đi chơi.']],miss:['Bảng điện tử ghi điểm đến tiếng Hungary và chữ "Budapest"','Chuyến đầu tiên còn 1 phút nữa tới','Túi tote lớn → đi chơi cả ngày'],check:'Người địa phương lên xe là quẹt thẻ ngay; khách du lịch hay hỏi tài xế hoặc loay hoay mua vé.'}
+];
+let OB=null;
+function nextObs(){const seen=S.obsSeen||[];const left=OBS.filter(o=>!seen.includes(o.id));return pick(left.length?left:OBS)}
+function openObs(o){openStage('docvi','');if(!running)setRun(true);L={z:'docvi',obs:true};OB={o:o||nextObs(),t0:Date.now()};renderObs()}
+function renderObs(){
+  const o=OB.o,n=(S.obsSeen||[]).length%OBS.length+1;
+  $('#pz').innerHTML=`<h2>Quan sát ảnh thật</h2><p class="muted">Ảnh ${n}/${OBS.length}. Nhìn thật kỹ từng góc ảnh, rồi viết hoặc nói những gì bạn đoán được: chuyện gì đang xảy ra, mỗi người là kiểu người gì, thích gì, có thói quen gì, và <b>dựa vào dấu hiệu nào</b>.</p>`;
+  $('#iz').innerHTML=`<figure class="obsfig"><img id="oimg" src="img/p${o.id}.jpg" alt="Ảnh để quan sát" data-pa="zoom"><figcaption class="muted">Bấm vào ảnh để phóng to. Ảnh từ <a href="https://www.pexels.com/photo/${o.id}/" target="_blank" rel="noopener">Pexels</a> (giấy phép miễn phí).</figcaption></figure>
+  <div class="row" style="margin:6px 0 12px"><label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="omem"> Thử thách trí nhớ: ảnh tự ẩn sau 30 giây</label></div>
+  <div class="q">${esc(o.q)}</div>
+  <textarea id="ta" placeholder="Gõ những gì bạn quan sát và đoán được…"></textarea>
+  <div class="row"><button class="pri" data-pa="ograde">Nộp, xem đáp án</button></div><div id="ofb"></div>`;
+  curTA=$('#ta');
+  $('#omem').onchange=e=>{clearTimeout(OB.mt);if(e.target.checked){OB.mt=setTimeout(()=>{const i=$('#oimg');if(i)i.classList.add('gone')},30000);toast('Ảnh sẽ ẩn sau 30 giây, nhìn kỹ nhé!')}else{const i=$('#oimg');if(i)i.classList.remove('gone')}};
+}
+function obsKeyHtml(o){return `<div class="ex ok" style="white-space:normal"><b style="font-size:18px">Đáp án đúng nhất</b><p><b>Chuyện đang xảy ra:</b> ${esc(o.scene)}</p>${o.people.map(p=>`<p><b>${esc(p[0])}:</b> ${esc(p[1])}<br><span class="muted">Dấu hiệu: ${esc(p[2])}</span></p>`).join('')}<p><b>Chi tiết dễ bỏ sót:</b></p><ul>${o.miss.map(m=>`<li>${esc(m)}</li>`).join('')}</ul><p><b>Cách kiểm chứng ngoài đời:</b> ${esc(o.check)}</p></div>`}
+function obsDone(sc){
+  const o=OB.o,gain=15+sc*2;S.obsSeen=(S.obsSeen||[]).filter(x=>x!==o.id).concat(o.id).slice(-OBS.length+1);
+  S.xp+=gain;S.hist.push({d:today(),z:'docvi',m:'',t:'Quan sát ảnh: '+cutS(o.q,40),p:sc*10});S.hist=S.hist.slice(-80);mark();flush();
+  const i=$('#oimg');if(i)i.classList.remove('gone');
+  return gain;
+}
+function obsGrade(){
+  const o=OB.o,ta=$('#ta');if(!(ta.value||'').trim()){toast('Bạn chưa viết gì cả.');return}
+  ta.readOnly=true;document.querySelectorAll('[data-pa=ograde]').forEach(b=>b.disabled=true);
+  $('#ofb').innerHTML=obsKeyHtml(o)+`<p class="muted">So với đáp án, bạn tự chấm:</p><div class="row">${[['Đoán trúng nhiều',8],['Trúng một nửa',5],['Trật nhiều',2]].map(([l,v])=>`<button class="sec2" data-pa="oself" data-v="${v}">${l}</button>`).join('')}</div>`;
+}
+st.addEventListener('click',e=>{
+  if(!L||!L.obs)return;
+  const b=e.target.closest('[data-pa]');if(!b)return;const a=b.dataset.pa;
+  if(a==='zoom')b.classList.toggle('big');
+  else if(a==='ograde')obsGrade();
+  else if(a==='oself'){const gain=obsDone(+b.dataset.v);document.querySelectorAll('[data-pa=oself]').forEach(x=>x.disabled=true);$('#ofb').insertAdjacentHTML('beforeend',`<div class="row" style="margin-top:14px"><b>+${gain} XP</b><button class="pri" data-pa="onext">Ảnh tiếp theo</button><button class="sec2" data-pa="home">Về trạm</button></div>`)}
+  else if(a==='onext'){clearTimeout(OB.mt);OB={o:nextObs(),t0:Date.now()};renderObs();st.scrollTop=0}
+  else if(a==='home'){clearTimeout(OB.mt);closeStage()}
+});
+
+/* ---------- nhập bài từ ngoài ---------- */
+const imSel=()=>{const[v,m]=$('#imz').value.split(':');return{z:v,m:m||''}};
+$('#cpy').onclick=()=>{const{z,m}=imSel(),t=dien(buildPrompt(z,m));const box=$('#cpyBox');
+  navigator.clipboard.writeText(t).then(()=>{$('#impMsg').textContent='Đã chép câu lệnh. Dán vào công cụ soạn bài của bạn.';box.hidden=true}).catch(()=>{box.hidden=false;box.value=t;box.select();$('#impMsg').textContent='Không chép tự động được, hãy chép đoạn đang chọn.'})};
+$('#play').onclick=()=>{const{z,m}=imSel();try{const d=parse($('#imp').value);$('#impMsg').textContent='';newLesson(z,m,d)}catch(e){$('#impMsg').textContent='JSON chưa đúng khuôn: '+e.message}};
+
+$('#tenT').value=TEN();$('#tenT').onchange=e=>{const v=e.target.value.trim();try{localStorage.setItem('tram90-ten',v||'Nam')}catch(x){}e.target.value=TEN();renderHome()};
+window.TRAM={get S(){return S},mark,flush,esc,shuf,pick,say,hush,toast,ensureAC,ac:()=>ac,setRun,running:()=>running,today,bank,norm,renderHome};
+award(S.days[today()]||0,today());renderHome();
+setTimeout(()=>{if(st.hidden&&!document.getElementById('arcade'))renderHome()},2500);
+}
+</script>
+<script src="kho/game.js"></script>
+</body></html>
