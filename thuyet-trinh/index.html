@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tự học thuyết trình thạc sĩ</title>
 <style>
   :root{
@@ -137,7 +137,12 @@
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   @media (max-width:760px){.grid2{grid-template-columns:1fr}}
 </style>
-</head>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Thuyết trình">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#1d6b5a"><meta name="format-detection" content="telephone=no">
+<style>html{-webkit-text-size-adjust:100%}button,a,label,select,input{touch-action:manipulation}body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom)}.ios input:not([type=checkbox]):not([type=radio]):not([type=range]),.ios select,.ios textarea{font-size:max(16px,1em)}.khong-full [data-a=full],.khong-full [data-a=rzfull]{display:none!important}@media(max-width:600px){#toast{width:max-content;max-width:calc(100vw - 32px)}}</style>
+<script>window.PWA={id:"thuyet-trinh",ten:"Tự học thuyết trình",kho:"thuyet-trinh-nang",nang:[],nangMB:0}</script><script src="pwa.js"></script></head>
 <body>
 <div class="wrap">
   <h1>Tự học thuyết trình thạc sĩ</h1>
@@ -154,7 +159,7 @@
       <button id="btnRenameDoc">Đổi tên</button>
       <button id="btnDelDoc">Xóa bài</button>
       <span class="spacer"></span>
-      <button id="btnBackup" title="Lưu toàn bộ dữ liệu ra file để cất vào D:\phiên">Sao lưu ra file</button>
+      <button id="btnBackup" title="Lưu toàn bộ dữ liệu ra file">Sao lưu ra file</button>
       <button id="btnRestore">Khôi phục từ file</button><input type="file" id="restoreInput" accept=".json" hidden>
     </div>
   </div>
@@ -184,7 +189,7 @@
         <span class="muted">hoặc dán chữ vào ô dưới:</span>
       </div>
       <textarea id="pasteText" placeholder="Dán nội dung bài thuyết trình vào đây (mỗi đoạn một dòng)…" style="margin-top:10px"></textarea>
-      <div class="controls"><button id="btnUsePaste">Dùng đoạn chữ đã dán</button></div>
+      <div class="controls"><button id="btnUsePaste">Dùng đoạn chữ đã dán</button><button id="btnFrame" title="Điền sẵn khung 2 phần BÀI GIẢNG và NỘI DUNG NÓI vào ô trên">Lấy khung bài mẫu</button></div>
       <p class="note">File PDF: mở bằng Word rồi lưu lại thành .docx, hoặc chép chữ dán vào ô trên.</p>
     </div>
 
@@ -203,12 +208,11 @@
       </div>
 
       <div class="card">
-        <h2>Bài giảng dễ hiểu (Claude giảng)</h2>
-        <p style="margin-top:0">Bấm nút bên dưới: trang tự chép lệnh giảng (đã kèm nội dung bài) và mở một cuộc trò chuyện Claude mới ở thẻ bên cạnh. Ở thẻ Claude chỉ cần bấm vào ô chat, <b>Ctrl+V</b> rồi <b>Enter</b>. Miễn phí, không cần khóa hay tài khoản trả phí.</p>
+        <h2>Bài giảng</h2>
+        <p style="margin-top:0">Bấm nút bên dưới, app tự soạn từ chữ có trong bài: câu chính, từ khóa, sơ đồ nhớ, khúc học thuộc, chỗ ngắt hơi, câu tự kiểm tra. Chạy ngay trên máy, không cần mạng. Thầy cũng tự gõ hoặc dán bài giảng của mình vào được.</p>
         <div class="controls">
-          <button class="primary" id="btnAIAll">📋 Giảng cả bài (mở Claude)</button>
-          <button id="btnAIQA">📋 Câu hỏi hội đồng (mở Claude)</button>
-          <button id="btnAICompose" title="Lệnh nhờ Claude soạn/sửa bài thuyết trình, tách sẵn 2 phần BÀI GIẢNG và NỘI DUNG NÓI để web tự nhận">📋 Nhờ Claude soạn bài (tách 2 phần)</button>
+          <button class="primary" id="btnAIAll">📘 Soạn bài giảng cả bài</button>
+          <button id="btnAIQA">❓ Soạn câu hỏi hội đồng</button>
                   </div>
         <div class="controls">
           <button id="btnLecAll"></button>
@@ -271,7 +275,7 @@
       </div>
       <div id="learnLec">
         <div class="controls" style="margin-top:0">
-          <button class="small" id="btnLearnAsk">📋 Giảng (mở Claude)</button>
+          <button class="small" id="btnLearnAsk">📘 Soạn bài giảng</button>
           <button class="small" id="btnLearnPaste"></button>
         </div>
         <div class="lecture" id="learnLecView"></div>
@@ -285,7 +289,7 @@
           <button class="small" id="btnVocab">📚 Từ của tôi</button>
           <button class="small" id="btnExportSpeech">📄 Xuất Word nội dung nói</button>
         </div>
-        <p class="note" style="margin:0 0 10px">Bấm 1 lần vào từ: ghi nghĩa, cách đọc. Bấm đúp: mở từ điển Oxford. Bôi đen một cụm: chọn 🌐 Google Dịch hoặc 🤖 Phân tích với Claude (giải thích ý sâu xa). 📝 Thêm / xóa nội dung: sửa cả phần, gõ thêm hoặc xóa câu, đoạn, slide. ✏️ cuối câu: sửa một câu (chữ thêm vào tô vàng, chữ xóa đi thì mất khỏi nội dung nói; gõ / để đánh chỗ ngắt hơi).</p>
+        <p class="note" style="margin:0 0 10px">Bấm 1 lần vào từ: ghi nghĩa, cách đọc. Bấm đúp: mở từ điển Oxford. Bôi đen một cụm: chọn 🌐 Google Dịch hoặc 🔎 Tra nghĩa. 📝 Thêm / xóa nội dung: sửa cả phần, gõ thêm hoặc xóa câu, đoạn, slide. ✏️ cuối câu: sửa một câu (chữ thêm vào tô vàng, chữ xóa đi thì mất khỏi nội dung nói; gõ / để đánh chỗ ngắt hơi).</p>
         <div class="memtext" id="learnMemView"></div>
       </div>
     </div>
@@ -303,7 +307,7 @@
         </label>
         <label class="chk" style="padding-bottom:9px"><input type="checkbox" id="hideText"> Che chữ (trả bài thuộc lòng)</label>
       </div>
-      <details id="partLecture" style="margin-top:12px"><summary>📘 Bài giảng phần này</summary><div class="controls" style="margin-top:8px"><button class="small" id="btnAIPart">📋 Giảng phần này (mở Claude)</button><button class="small" id="btnLecPart"></button></div><div class="lecture" id="partLectureView"></div></details>
+      <details id="partLecture" style="margin-top:12px"><summary>📘 Bài giảng phần này</summary><div class="controls" style="margin-top:8px"><button class="small" id="btnAIPart">📘 Soạn bài giảng phần này</button><button class="small" id="btnLecPart"></button></div><div class="lecture" id="partLectureView"></div></details>
       <h3>Nội dung cần nói</h3>
       <div class="target" id="target"></div>
       <div class="controls">
@@ -374,7 +378,7 @@
     </div>
     <div class="mbody" id="lecBody">
       <div id="lecPaste">
-        <p style="margin-top:0">Ở thẻ Claude, bấm nút <b>Copy</b> (biểu tượng 2 tờ giấy) ngay dưới câu trả lời. Quay lại đây, bấm <b>Dán từ bộ nhớ</b>, hoặc bấm vào ô trắng rồi <b>Ctrl+V</b>. Trang tự lưu và trình bày lại cho dễ đọc.</p>
+        <p style="margin-top:0">Gõ bài giảng, ghi chú của thầy vào ô trắng rồi bấm <b>Lưu</b>, hoặc chép sẵn ở nơi khác rồi bấm <b>Dán từ bộ nhớ</b>. Dòng bắt đầu bằng ## là tiêu đề, bằng dấu - là gạch đầu dòng.</p>
         <div class="controls" style="margin:0 0 10px"><button class="primary" id="lecClip">📥 Dán từ bộ nhớ</button><button id="lecSave">Lưu</button></div>
         <textarea id="lecText" style="min-height:45vh" placeholder="Bấm vào đây rồi Ctrl+V…"></textarea>
       </div>
@@ -388,8 +392,8 @@
 'use strict';
 
 /* ================= Cấu hình ================= */
-const APP_VERSION = '13 (10/12/2026)';
-const APP_BUILD = 13;
+const APP_VERSION = '14 (27/12/2026)';
+const APP_BUILD = 14;
 const ONLINE_URL = 'https://teacherdat.github.io/ghi-am-van-ban/thuyet-trinh/';
 const CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 const STORE_KEY = 'thuyettrinh_v1';
@@ -888,7 +892,7 @@ function addDoc(name, lang, paras) {
   db.docs.push(d); db.cur = d.id; save();
   $('pasteText').value = ''; $('newName').value = '';
   renderAll();
-  showMsg('Đã đưa bài vào. Bước tiếp: nhờ AI giảng (bên dưới), rồi sang tab "2. Kế hoạch học".', 'info');
+  showMsg('Đã đưa bài vào. Bước tiếp: bấm "Soạn bài giảng cả bài" (bên dưới), rồi sang tab "2. Kế hoạch học".', 'info');
 }
 $('btnPickDocx').onclick = () => $('docxInput').click();
 $('docxInput').onchange = async () => {
@@ -914,9 +918,9 @@ function renderDoc(doc) {
   const mins = words / SPEAK_WPM[doc.lang];
   $('docStats').innerHTML = `<span><b>${sp.length}</b> đoạn nội dung nói (<b>${words.toLocaleString('vi-VN')}</b> chữ)</span><span><b>${nn}</b> đoạn giảng / mẹo / nguồn</span><span>Nói hết bài khoảng <b>${Math.max(1, Math.round(mins))} phút</b> (ước tính ${SPEAK_WPM[doc.lang]} chữ/phút)</span>`;
   $('docText').innerHTML = doc.paras.map((p, i) => `<p class="${p.h ? 'h' : ''} ${p.kind === 'note' ? 'knote' : 'kspeech'}"><button class="kchip" data-k="${i}" title="Bấm để đổi loại">${p.kind === 'note' ? '📘 Giảng' : '🗣 Nói'}</button> ${esc(p.text)}</p>`).join('');
-  $('btnLecAll').textContent = doc.explain ? '📘 Xem bài giảng cả bài' : '📥 Dán bài giảng cả bài';
-  $('btnLecQA').textContent = doc.qa ? '📘 Xem câu hỏi hội đồng' : '📥 Dán câu hỏi hội đồng';
-  $('explainView').innerHTML = doc.explain ? md(doc.explain) : '<p class="muted">Claude giảng xong thì bấm Copy dưới câu trả lời, rồi bấm "📥 Dán bài giảng" ở đây để lưu lại đọc sau.</p>';
+  $('btnLecAll').textContent = doc.explain ? '📘 Xem bài giảng cả bài' : '✏️ Tự viết / dán bài giảng';
+  $('btnLecQA').textContent = doc.qa ? '📘 Xem câu hỏi hội đồng' : '✏️ Tự viết / dán câu hỏi';
+  $('explainView').innerHTML = doc.explain ? md(doc.explain) : '<p class="muted">Chưa có bài giảng. Bấm "📘 Soạn bài giảng cả bài" ở trên.</p>';
   $('qaBox').style.display = doc.qa ? 'block' : 'none';
   $('qaView').innerHTML = md(doc.qa || '');
 }
@@ -932,77 +936,160 @@ $('docText').onclick = (e) => {
 $('docLang').onchange = () => { const d = curDoc(); if (!d) return; d.lang = $('docLang').value; d.langManual = 1; classifyDoc(d); if (d.plan) rebuildPlan(d); save(); renderAll(); };
 
 
-const docText = (paras) => paras.map((p) => (p.h ? '## ' : '') + p.text).join('\n');
-function outlineOf(doc) {
-  const hs = doc.paras.filter((p) => p.h).map((p) => '- ' + p.text);
-  return hs.length ? hs.join('\n') : '(bài không có tiêu đề mục)';
+/* ---- Máy tự soạn bài giảng, chạy ngay trong app, không cần mạng ----
+   Chỉ sắp xếp lại chữ có trong bài (từ lặp lại, câu chính, chỗ ngắt hơi, câu hỏi theo khung). Không phải AI nên không tự nghĩ ra ví dụ mới. */
+const STOP = {
+  english: new Set("a an the this that these those i you he she it we they me him her us them my your his its our their is am are was were be been being do does did done have has had having will would shall should can could may might must not no nor and or but if then than so because as of in on at to for from by with about into over under between through during before after above below up down out off again more most some any each every all both few many much other such only own same too very just also there here when where why how what which who whom whose while until one two three first second third next now today let's let lets i'm it's don't doesn't can't we'll you'll they're we're i'll that's there's get make go say see look like well even still however therefore example everyone good morning thank conclusion".split(' ')),
+  vietnamese: new Set('và là của có cho với các những một này đó thì mà ở trong ra vào đến từ như để khi được bị sẽ đã đang rất cũng không chưa phải nên hay hoặc nếu vì do bởi nhưng tuy theo về tại trên dưới sau trước giữa qua lại nữa rồi còn chỉ mỗi mọi nhiều ít hơn nhất tôi em anh chị thầy cô bạn chúng ta mình họ nó ai gì sao nào đây kia thế vậy ạ nhé hai ba bốn năm thứ xin chào cảm ơn cả lên xuống đi làm việc cái con người ta mới vẫn đều cùng tới bằng hết luôn'.split(' ')),
+};
+const nw = (s) => countWords(s), cutW = (s, n) => { const w = String(s).trim().split(/\s+/); return w.length > n ? w.slice(0, n).join(' ') + '…' : w.join(' '); };
+const cell = (s) => String(s).replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
+const bare = (w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+function autoTerms(text, lang, max) {
+  const st = STOP[lang] || STOP.english, C = new Map();
+  for (const s of splitSentences(text)) {
+    let run = []; const flush = () => {
+      for (let n = 1; n <= (lang === 'vietnamese' ? 5 : 3); n++) for (let i = 0; i + n <= run.length; i++) {
+        const g = run.slice(i, i + n), k = g.map((x) => x.n).join(' ');
+        if (st.has(g[0].n) || st.has(g[n - 1].n) || g.some((x) => /^\d+$/.test(x.n))) continue;
+        if (n === 1 && (lang === 'vietnamese' ? !isEnWord(g[0].n) || g[0].n.length < 5 : g[0].n.length < 4)) continue;
+        const o = C.get(k) || { k, n, c: 0, w: g.map((x) => bare(x.w)).join(' ') }; o.c++; C.set(k, o);
+      }
+      run = [];
+    };
+    for (const t of tokenize(s)) { if (!t.n) { flush(); continue; } run.push(t); if (/[,.;:!?…)"”]$/.test(t.w)) flush(); }
+    flush();
+  }
+  const L = [...C.values()].filter((o) => o.c >= 2 || (o.n === 1 && o.k.length >= 9)).map((o) => ({ ...o, v: o.c * (o.n === 1 ? 1 : 1.35 * Math.sqrt(o.n)) + Math.min(o.k.length, 14) / 28 })).sort((a, b) => b.v - a.v);
+  const out = [];
+  for (const o of L) { if (out.some((x) => (' ' + x.k + ' ').includes(' ' + o.k + ' ') || (' ' + o.k + ' ').includes(' ' + x.k + ' '))) continue; if (o.n > 1 && out.some((x) => { const a = x.k.split(' '), b = o.k.split(' '); return a.slice(-1)[0] === b[0] || a[0] === b.slice(-1)[0]; })) continue; out.push(o); if (out.length >= max) break; }
+  return out;
 }
-function pronHelp(doc) {
-  return doc.lang === 'english'
-    ? `6. PHÁT ÂM (bài nói bằng tiếng Anh): liệt kê 10–15 từ/cụm dễ đọc sai trong phần này. Mỗi từ ghi: phiên âm IPA, trọng âm (viết HOA âm tiết nhấn, vd: co-HE-sion), và lỗi người Việt hay mắc (bỏ âm cuối, -ed, -s, /θ/ /ð/, nhấn sai). Thêm 2–3 câu dài nhất trong phần, đánh dấu chỗ ngắt hơi bằng "/" và từ cần nhấn bằng chữ HOA.`
-    : `6. PHÁT ÂM: liệt kê các từ dễ đọc sai trong phần này (tên riêng, từ nước ngoài, số liệu, từ có dấu hỏi/ngã, l/n, s/x, tr/ch, âm cuối -n/-ng, -t/-c) và cách đọc đúng. Thêm 2–3 câu dài nhất, đánh dấu chỗ ngắt hơi bằng "/".`;
+const CUE = /tóm lại|quan trọng|vì vậy|do đó|kết luận|nghĩa là|mục tiêu|chính là|cho thấy|in short|in conclusion|therefore|important|this means|means that|the main|the key|shows that|aim/i;
+function rankSentences(paras, lang) {
+  const st = STOP[lang] || STOP.english, F = new Map(), S = [];
+  paras.forEach((p, pi) => { if (!p.h) splitSentences(p.text).forEach((s, si) => { if (nw(s) >= 5) S.push({ s: s.trim(), pi, si }); }); });
+  for (const x of S) { x.t = tokenize(x.s).map((t) => t.n).filter((n) => n && !st.has(n)); for (const n of new Set(x.t)) F.set(n, (F.get(n) || 0) + 1); }
+  for (const x of S) x.v = x.t.reduce((a, n) => a + F.get(n) - 1, 0) / Math.sqrt(x.t.length + 3) + (CUE.test(x.s) ? 1.5 : 0) + (x.si === 0 ? .6 : 0);
+  return S;
 }
-function promptExplain(doc, paras, partName) {
-  const isPart = !!partName && paras !== doc.paras;
-  const scope = isPart
-    ? `Hôm nay tôi chỉ học **${partName}** của bài thuyết trình “${doc.name}”. Dàn ý cả bài (để bạn biết phần này nằm ở đâu):\n${outlineOf(doc)}`
-    : `Đây là toàn bộ bài thuyết trình “${doc.name}”.`;
-  return `Bạn là giảng viên kèm riêng, giỏi giải thích những thứ khó thành dễ hiểu. Tôi đang học thạc sĩ và phải đứng thuyết trình bài dưới đây trước lớp/hội đồng: tôi cần HIỂU thật kỹ để nói tự nhiên, không đọc vẹt.
-${scope}
-
-Hãy đọc kỹ NỘI DUNG ở cuối rồi giảng ngay (không cần hỏi lại tôi), bằng tiếng Việt, giữ nguyên thuật ngữ tiếng Anh gốc trong ngoặc. Viết ngắn gọn, câu đơn giản, có tiêu đề rõ cho từng mục:
-
-1. NÓI GỌN: phần này muốn nói gì, trong đúng 2 câu, như giải thích cho người ngoài ngành.
-2. GIẢNG TỪNG ĐOẠN theo đúng thứ tự trong bài. Mỗi đoạn: trích 5–8 chữ đầu để tôi nhận ra đoạn nào → ý chính bằng lời thường → một ví dụ đời thường hoặc ví dụ trong lớp học → đoạn này nối với đoạn trước/sau thế nào.
-3. THUẬT NGỮ: bảng gồm cột Thuật ngữ | Nghĩa đơn giản | Ví dụ ngắn.
-4. SƠ ĐỒ NHỚ: dàn ý nhiều cấp, mỗi ý chỉ 3–6 chữ, kèm TỪ KHÓA mở đầu mỗi đoạn để tôi nhớ thứ tự.
-5. MẸO HỌC THUỘC: chia phần này thành 3–5 "khúc" nhỏ, mỗi khúc một câu chuyển ý dễ nhớ và một hình ảnh liên tưởng.
-${pronHelp(doc)}
-7. TỰ KIỂM TRA: 5 câu hỏi ngắn để tôi tự trả lời; đáp án để riêng ở cuối cùng.
-8. HỘI ĐỒNG CÓ THỂ HỎI: 2–3 câu hỏi về phần này và gợi ý trả lời (gạch đầu dòng).
-
-Không viết lại toàn bộ bài. Mọi mẹo khi nói, lưu ý, nguồn đều để trong bài giảng này; nếu có câu nói mẫu thì gom vào một mục riêng cuối cùng tên **NỘI DUNG NÓI**, không xen vào phần giảng. Cuối cùng, gợi ý tôi nên đọc to khúc nào trước.
-
-===== NỘI DUNG =====
-${docText(paras)}`;
+function roleOf(t, i, n) {
+  if (/ví dụ|chẳng hạn|for example|for instance|imagine|hãy tưởng tượng/i.test(t)) return 'Nêu ví dụ';
+  if (i === 0) return 'Mở bài'; if (i === n - 1 && n > 2) return 'Kết lại';
+  if (/tuy nhiên|nhưng|ngược lại|khác với|however|but |on the other hand|unlike|in contrast/i.test(t)) return 'So sánh, đối lập';
+  if (/thứ nhất|thứ hai|đầu tiên|tiếp theo|first|second|next|finally|bước/i.test(t)) return 'Trình bày theo thứ tự';
+  if (/\d+\s*(%|phần trăm|percent)/i.test(t)) return 'Đưa số liệu'; if (/vì |bởi|do đó|vì vậy|because|therefore|as a result/i.test(t)) return 'Giải thích lý do';
+  if (/ là | nghĩa là|refers to|means|is defined|is called/i.test(t)) return 'Giải thích khái niệm'; return 'Triển khai ý';
 }
-// Quy ước: mọi bài thuyết trình Claude soạn cho thầy phải tách 2 phần để web tự phân loại
-const TWO_PART_RULE = `BẮT BUỘC chia câu trả lời thành đúng 2 phần lớn, mỗi phần có tiêu đề riêng (in đậm, đứng một dòng):
-**BÀI GIẢNG** — mọi thứ để HIỂU: giải thích, ví dụ, thuật ngữ, mẹo khi nói, lưu ý, nguồn/trang để đọc lại. Viết tiếng Việt.
-**NỘI DUNG NÓI** — CHỈ những câu tôi sẽ nói trước lớp, viết liền thành đoạn văn như lời nói thật (không gạch đầu dòng, không chú thích, không ngoặc giải thích, không mẹo xen vào). Nếu chia slide/phần thì mỗi phần một tiêu đề ngắn kiểu "Part 1 – ..." rồi đến đoạn nói.
-Không trộn hai phần với nhau.`;
-function promptCompose(doc) {
-  const has = doc && doc.paras && doc.paras.length;
-  return `Bạn là giảng viên kèm riêng, giúp tôi (học viên thạc sĩ) chuẩn bị bài thuyết trình${doc && doc.lang === 'english' ? ' bằng tiếng Anh' : ''}${has ? ` “${doc.name}”` : ''}. ${has ? 'Dựa vào tài liệu bên dưới, hãy soạn lại thành bài thuyết trình hoàn chỉnh, dễ nói, dễ nhớ.' : 'Tôi sẽ gửi đề bài / tài liệu ngay sau đây; hãy soạn bài thuyết trình hoàn chỉnh, dễ nói, dễ nhớ.'}
-
-${TWO_PART_RULE}
-
-Câu trong NỘI DUNG NÓI ngắn, tự nhiên, dễ đọc to; giữ thuật ngữ gốc. Cuối cùng tôi sẽ chép cả câu trả lời vào Word rồi đưa vào web tự học.${has ? '\n\n===== TÀI LIỆU =====\n' + docText(doc.paras) : ''}`;
+function breath(s, lang) {
+  const w = s.trim().split(/\s+/), J = lang === 'english' ? /^(and|but|because|which|that|when|while|if|so|or|where|who|to)$/i : /^(và|nhưng|vì|mà|khi|nếu|để|thì|hoặc|nên|rằng|của|trong)$/i; let out = '', run = 0;
+  w.forEach((x, i) => { if (i && (/[,;:]$/.test(w[i - 1]) || (run >= 5 && J.test(x)) || run >= 9)) { out += ' /'; run = 0; } out += (i ? ' ' : '') + x; run++; }); return out;
 }
-function promptQA(doc) {
-  return `Bạn đóng vai hội đồng chấm thạc sĩ khó tính nhưng công bằng. Tôi sắp thuyết trình bài dưới đây (“${doc.name}”). Đọc kỹ rồi trả lời ngay bằng tiếng Việt (giữ thuật ngữ tiếng Anh gốc):
-1. 10 câu hỏi hội đồng nhiều khả năng sẽ hỏi, từ dễ đến khó (nội dung, cơ sở lý thuyết, phương pháp, hạn chế, tính mới, áp dụng thực tế).
-2. Mỗi câu: gợi ý trả lời 3–5 gạch đầu dòng, dựa vào nội dung bài, và một câu mở đầu trả lời thật tự nhiên${doc.lang === 'english' ? ' (viết bằng tiếng Anh, vì tôi trả lời bằng tiếng Anh)' : ''}.
-3. 3 điểm yếu trong bài mà hội đồng có thể bắt bẻ, và cách trả lời khéo.
+function hardWords(text, lang) {
+  const seen = new Map(), add = (w, why) => { const k = norm(w); if (k && !seen.has(k)) seen.set(k, [bare(w), why]); };
+  for (const { w, n } of tokenize(text)) {
+    if (!n) continue;
+    if (/\d/.test(n)) { add(w, 'con số: đọc thử thành lời trước'); continue; }
+    if (lang === 'english') {
+      const syl = (n.match(/[aeiouy]+/g) || []).length - (/[^l]e$/.test(n) ? 1 : 0);
+      if (STOP.english.has(n)) continue;
+      if (/th/.test(n) && n.length > 4) add(w, 'âm th: đặt đầu lưỡi giữa hai hàm răng'); else if (/[^aeiou]ed$/.test(n) && n.length > 4) add(w, /[td]ed$/.test(n) ? 'đuôi -ed đọc thêm một âm /ɪd/' : 'đuôi -ed chỉ là /t/ hoặc /d/, không thêm âm');
+      else if (syl >= 4) add(w, `từ dài khoảng ${syl} âm tiết: tra trọng âm, đọc chậm từng khúc`); else if (/(sts|cts|pts|lds|nds|sks|xts)$/.test(n)) add(w, 'cụm phụ âm cuối: đọc đủ, không nuốt');
+    } else if (isEnWord(w) && n.length > 4 && !/^(thanh|trong|không|chung|nhanh|quanh|trang|thang|nghe|nghi|nghiêm|phong|giang|xuong)$/.test(n) && /(tion|ing|ment|[bcdfgklprstvx]$|[wzfj]|ea|oo|ee)/.test(n)) add(w, 'từ nước ngoài: thống nhất một cách đọc');
+    else if (!STOP.vietnamese.has(n) && /[\u0303\u0309]/.test(w.normalize('NFD'))) add(w, /\u0303/.test(w.normalize('NFD')) ? 'dấu ngã' : 'dấu hỏi');
+  }
+  return [...seen.values()].sort((a, b) => b[0].length - a[0].length).slice(0, 12);
+}
+function autoLecture(doc, paras, name) {
+  const lang = doc.lang, body = paras.filter((p) => !p.h && p.text.trim()), text = body.map((p) => p.text).join('\n'), words = nw(text);
+  if (words < 8) return '';
+  const S = rankSentences(paras, lang), top = S.slice().sort((a, b) => b.v - a.v), T = autoTerms(text, lang, 8), notes = doc.notes || {}, wpm = SPEAK_WPM[lang];
+  const has = (s, k) => (' ' + tokenize(s).map((t) => t.n).join(' ') + ' ').includes(' ' + k + ' ');
+  const o = [`*Máy tự soạn từ chữ có trong bài. Phần giải thích sâu hơn thì thầy ghi thêm bằng nút "Dán lại / sửa".*`, '', '## 1. Nói gọn'];
+  o.push(`${name || 'Bài này'} có ${body.length} đoạn, ${words} chữ, nói khoảng ${Math.max(1, Math.round(words / wpm))} phút. Những câu gánh ý chính:`);
+  top.slice(0, 3).sort((a, b) => a.pi - b.pi || a.si - b.si).forEach((x) => o.push('> ' + x.s));
+  o.push('', '## 2. Đi từng đoạn'); let k = 0;
+  paras.forEach((p, i) => {
+    if (p.h) { o.push('### ' + p.text.replace(/^#+\s*/, '')); return; } if (!p.text.trim()) return; k++;
+    const key = S.filter((x) => x.pi === i).sort((a, b) => b.v - a.v)[0], tt = T.filter((t) => has(p.text, t.k)).slice(0, 4).map((t) => t.w);
+    o.push(`${k}. **${cutW(p.text, 7)}** (${roleOf(p.text, k - 1, body.length)}, khoảng ${Math.max(5, Math.round(nw(p.text) / wpm * 60 / 5) * 5)} giây)`);
+    if (key && nw(p.text) > nw(key.s) + 4) o.push('   - Câu chính: ' + key.s); if (tt.length) o.push('   - Từ cần nhấn: ' + tt.join(', '));
+  });
+  if (T.length) { o.push('', '## 3. Từ khóa', '| Từ | Số lần | Ghi chú của thầy | Câu có từ đó |', '|---|---|---|---|'); T.forEach((t) => { const s = S.find((x) => has(x.s, t.k)), nt = notes[t.k]; o.push(`| ${cell(t.w)} | ${t.c} | ${cell(nt ? [nt.mean, nt.ipa].filter(Boolean).join(' · ') : '')} | ${cell(s ? cutW(s.s, 22) : '')} |`); }); }
+  o.push('', '## 4. Sơ đồ nhớ', 'Nhớ chuỗi chữ mở đầu này là nhớ thứ tự cả phần:'); body.slice(0, 20).forEach((p, i) => o.push(`${i + 1}. ${cutW(p.text, 4)}`));
+  const chunks = []; for (const p of body) { let c = []; for (const s of splitSentences(p.text)) { c.push(s); if (nw(c.join(' ')) >= 28) { chunks.push(c.join(' ')); c = []; } } if (c.length) chunks.push(c.join(' ')); }
+  o.push('', '## 5. Học thuộc theo khúc', 'Đọc khúc 3 lần, che lại, chỉ nhìn chữ cái đầu mỗi từ rồi nói. Trôi chảy mới sang khúc sau.');
+  chunks.slice(0, 8).forEach((c, i) => o.push(`${i + 1}. **${cutW(c, 6)}**`, '   - ' + c.split(/\s+/).map((w) => { const b = bare(w); return b ? b[0] + (/[.,;:!?…]$/.test(w) ? w.slice(-1) : '') : ''; }).filter(Boolean).join(' ')));
+  if (chunks.length > 8) o.push('', `Còn ${chunks.length - 8} khúc nữa. Chia bài ở tab "2. Kế hoạch học" rồi soạn riêng từng phần để thấy đủ.`);
+  const H = hardWords(text, lang), long = S.slice().sort((a, b) => nw(b.s) - nw(a.s)).filter((x) => nw(x.s) >= 12).slice(0, 3);
+  o.push('', '## 6. Phát âm và ngắt hơi'); if (H.length) { o.push('| Từ | Chú ý |', '|---|---|'); H.forEach(([w, y]) => o.push(`| ${cell(w)} | ${y} |`)); if (lang === 'english') o.push('', 'Phiên âm và giọng đọc: mở "Nội dung học thuộc" rồi bấm vào từ.'); }
+  if (long.length) { o.push('', 'Câu dài, dấu / là chỗ ngắt hơi gợi ý:'); long.forEach((x) => o.push('- ' + breath(x.s, lang))); }
+  const Q = []; for (const x of top) { if (Q.length >= 5) break; const t = T.find((y) => has(x.s, y.k) && !Q.some((q) => q.a === y.w)); let a = t && t.w; if (!a || x.s.toLowerCase().indexOf(a.toLowerCase()) < 0) a = lang === 'vietnamese' ? '' : x.s.split(/\s+/).map(bare).filter((w) => w && !(STOP[lang] || STOP.english).has(norm(w))).sort((p, q) => q.length - p.length)[0]; if (!a) continue; const i = x.s.toLowerCase().indexOf(a.toLowerCase()); if (i < 0) continue; Q.push({ q: x.s.slice(0, i) + '……' + x.s.slice(i + a.length), a }); }
+  if (Q.length) { o.push('', '## 7. Tự kiểm tra', 'Điền chỗ trống mà không nhìn bài:'); Q.forEach((x, i) => o.push(`${i + 1}. ${x.q}`)); o.push('', '**Đáp án:** ' + Q.map((x, i) => `${i + 1}) ${x.a}`).join('; ')); }
+  return o.join('\n');
+}
+function autoQA(doc) {
+  const lang = doc.lang, en = lang === 'english', paras = speechParas(doc), text = paras.filter((p) => !p.h).map((p) => p.text).join('\n'); if (nw(text) < 8) return '';
+  const S = rankSentences(paras, lang), top = S.slice().sort((a, b) => b.v - a.v), T = autoTerms(text, lang, 5), all = doc.paras.map((p) => p.text).join('\n');
+  const has = (s, k) => (' ' + tokenize(s).map((t) => t.n).join(' ') + ' ').includes(' ' + k + ' '), o = ['*Câu hỏi theo khung hội đồng hay dùng, điền bằng từ khóa trong bài. Máy chỉ tìm câu liên quan, câu trả lời hoàn chỉnh thầy tự ghép.*', '', '## Câu hỏi dễ gặp']; let n = 0;
+  const ask = (q, ev, tip, e) => { o.push(`${++n}. **${q}**`); if (en && e) o.push('   - Mở lời: "' + e + '"'); if (ev) o.push('   - Câu trong bài dùng để trả lời: ' + ev); if (tip) o.push('   - ' + tip); };
+  if (top[0]) ask('Vấn đề chính của bài là gì, vì sao bạn chọn nó?', top[0].s, 'Khung: vấn đề, ai gặp phải, vì sao đáng quan tâm.', 'The main point of my talk is …');
+  T.filter((t) => !/^(giáo viên|học sinh|sinh viên|người học|teachers?|students?|learners?)$/.test(t.k)).slice(0, 3).forEach((t) => { const x = S.find((y) => has(y.s, t.k)); ask(`“${t.w}” nghĩa là gì trong bài này?`, x && x.s, 'Khung: định nghĩa một câu, một ví dụ trong lớp học, rồi nối lại với bài.', `By “${t.w}”, I mean …`); });
+  if (T.length > 1) { const x = S.find((y) => has(y.s, T[0].k) && has(y.s, T[1].k)); ask(`“${T[0].w}” và “${T[1].w}” liên quan với nhau thế nào?`, x && x.s, x ? '' : 'Bài chưa có câu nào nói thẳng chỗ này, nên chuẩn bị sẵn một câu.', 'These two ideas are connected because …'); }
+  const num = S.find((x) => /\d/.test(x.s)); if (num) ask('Con số này lấy từ đâu?', num.s, 'Ghi sẵn tên tác giả, năm và trang.', 'This figure comes from …');
+  ask('Áp dụng vào lớp học của bạn thế nào?', '', 'Khung: lớp nào, làm gì trong 10 phút, học sinh thay đổi ra sao.', 'In my own classroom, I would …');
+  ask('Hạn chế của cách tiếp cận này là gì?', '', 'Khung: thừa nhận một hạn chế thật, nói cách giảm bớt, không chối.', 'One limitation is … To reduce it, I would …');
+  ask('Nếu có người phản đối ý này thì bạn trả lời sao?', '', 'Khung: nhắc lại ý họ, đồng ý một phần, đưa lý do của mình.', 'I see your point. However, …');
+  const W = [], long = S.filter((x) => nw(x.s) > 28);
+  if (!/\(\s*\d{4}|\b(19|20)\d{2}\b|theo |according to|et al/i.test(all)) W.push('Bài chưa thấy ghi nguồn hay tên tác giả nào. Chuẩn bị ít nhất hai nguồn để trả lời khi bị hỏi.');
+  if (!/ví dụ|chẳng hạn|for example|for instance|such as/i.test(text)) W.push('Phần nói chưa có ví dụ nào được gọi tên rõ. Thêm một ví dụ sẽ dễ trả lời câu hỏi "cụ thể là sao?".');
+  if (long.length) W.push(`Có ${long.length} câu dài hơn 28 chữ, dễ hụt hơi. Câu dài nhất bắt đầu bằng “${cutW(long.sort((a, b) => nw(b.s) - nw(a.s))[0].s, 8)}”.`);
+  if (!/tóm lại|kết luận|cảm ơn|in conclusion|to sum up|in short|thank you/i.test(text.slice(-600))) W.push('Đoạn cuối chưa có câu chốt hoặc lời cảm ơn.');
+  o.push('', '## Chỗ dễ bị bắt bẻ'); (W.length ? W : ['Máy không thấy thiếu nguồn, thiếu ví dụ, câu quá dài hay thiếu câu kết.']).forEach((x) => o.push('- ' + x));
+  o.push('', '## Khi bí câu trả lời', en ? '- "That is a great question. Let me think for a second."' : '- "Dạ cảm ơn câu hỏi của thầy cô, em xin phép suy nghĩ vài giây."', en ? '- "I have not looked into that yet, but based on what I read, I would say …"' : '- "Phần này em chưa tìm hiểu sâu, theo những gì em đã đọc thì …"'); return o.join('\n');
+}
+function makeLecture(d, part) {
+  if (!d) return; const all = !part || part.id === 'all', old = all ? d.explain : (d.partExplain && d.partExplain[partKey(part)]);
+  if (old && !confirm('Phần này đã có bài giảng. Thay bằng bản máy soạn? Bản cũ sẽ mất.')) return;
+  const t = autoLecture(d, all ? speechParas(d) : part.paras, all ? 'Bài này' : part.name); if (!t) return showMsg('Phần này ít chữ quá nên máy chưa soạn được.', 'err');
+  if (all) d.explain = t; else { d.partExplain = d.partExplain || {}; d.partExplain[partKey(part)] = t; }
+  save(); renderAll(); if (all) docLecture(d, 'explain', 'Bài giảng cả bài · ' + d.name); else partLecture(d, part);
+}
+function makeQA(d) {
+  if (!d) return; if (d.qa && !confirm('Bài này đã có câu hỏi hội đồng. Thay bằng bản máy soạn? Bản cũ sẽ mất.')) return;
+  const t = autoQA(d); if (!t) return showMsg('Bài ít chữ quá nên máy chưa soạn được câu hỏi.', 'err'); d.qa = t; save(); renderAll(); docLecture(d, 'qa', 'Câu hỏi hội đồng · ' + d.name);
+}
+const FRAME = `## BÀI GIẢNG
+Ý chính của bài: 
+Thuật ngữ cần hiểu: 
+Mẹo khi nói: 
+Nguồn: 
 
-===== NỘI DUNG =====
-${docText(doc.paras)}`;
+## NỘI DUNG NÓI
+## Part 1 – Mở bài
+(Chào, giới thiệu tên và đề tài, nêu một câu hỏi hoặc tình huống.)
+## Part 2 – Ý chính
+(Mỗi đoạn một ý: nêu ý, giải thích, cho ví dụ.)
+## Part 3 – Kết
+(Nhắc lại ý chính trong một câu, cảm ơn, mời đặt câu hỏi.)`;
+/* Tra nghĩa một từ hoặc cụm: từ điển miễn phí trên mạng, kèm ghi chú thầy đã lưu */
+const defCache = {};
+async function fetchDef(w) {
+  if (w in defCache) return defCache[w];
+  try { const r = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(w)); if (!r.ok) return (defCache[w] = null); const j = await r.json(), e = j[0] || {};
+    return (defCache[w] = { ipa: e.phonetic || ((e.phonetics || []).find((p) => p.text) || {}).text || '', m: (e.meanings || []).slice(0, 2).map((m) => ({ p: m.partOfSpeech, d: (m.definitions[0] || {}).definition || '', x: (m.definitions.find((y) => y.example) || {}).example || '' })) }); } catch (e) { return null; }
 }
-async function copyText(t, okMsg) {
-  try { await navigator.clipboard.writeText(t); }
-  catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
-  showMsg(okMsg || 'Đã chép. Mở Claude/Gemini/ChatGPT, bấm Ctrl+V rồi gửi.', 'info');
+async function lookUp(text, ctx) {
+  text = String(text).trim();
+  if (VI_CHARS.test(text)) { window.open('https://www.google.com/search?q=' + encodeURIComponent(cutW(text, 12).replace('…', '') + ' nghĩa là gì'), '_blank', 'noopener'); return; }
+  const d = curDoc(), notes = (d && d.notes) || {}, W = [...new Set(tokenize(text).map((t) => t.n.replace(/'s$/, '')).filter((n) => /[a-z]/.test(n) && (!STOP.english.has(n) || nw(text) === 1)))].slice(0, 8);
+  const L = [`## ${text}`]; if (ctx && ctx !== text) L.push('> ' + ctx); if (nw(text) > 4) L.push('', '**Ngắt hơi:** ' + breath(text, 'english'));
+  let view = L.concat('', 'Đang tra từ điển…').join('\n'); openLecture('Tra nghĩa', () => view, () => {}, true); const mine = lec;
+  const R = await Promise.all(W.map(fetchDef)); L.push('');
+  W.forEach((w, i) => { const r = R[i], nt = notes[w]; L.push(`### ${w}${r && r.ipa ? '  ' + r.ipa : ''}`); if (nt && nt.mean) L.push('- Ghi chú của thầy: ' + nt.mean); if (r) r.m.forEach((m) => L.push(`- (${m.p}) ${m.d}${m.x ? ' Ví dụ: ' + m.x : ''}`)); else L.push('- Không tra được (mất mạng, tên riêng hoặc dạng chia của từ).'); });
+  L.push('', 'Nghĩa lấy từ từ điển Anh - Anh miễn phí. Muốn xem tiếng Việt thì bôi đen rồi chọn Google Dịch.'); view = L.join('\n'); if (lec === mine) showLecMode('view');
 }
-
-/* ---- Gọi AI trực tiếp (Claude hoặc Gemini) ---- */
-function askAI(prompt, label) {
-  // chép ngay trong lúc bấm, rồi mở một cuộc trò chuyện Claude mới (miễn phí, không cần khóa)
-  try { navigator.clipboard.writeText(prompt).catch(() => {}); } catch (e) {}
-  window.open('https://claude.ai/new', '_blank', 'noopener');
-  copyText(prompt, '✓ Đã chép lệnh ' + label + ' và mở Claude ở thẻ mới.\nỞ thẻ Claude: bấm vào ô chat, Ctrl+V rồi Enter. Mỗi lần bấm là một cuộc trò chuyện mới.\n(Nếu thẻ Claude không tự mở: vào claude.ai/new rồi dán.)');
-  return null;
-}
-// Hiển thị markdown (tiêu đề, danh sách nhiều cấp, bảng, trích dẫn, in đậm) — đủ cho câu trả lời chép từ Claude
+// Hiển thị markdown (tiêu đề, danh sách nhiều cấp, bảng, trích dẫn, in đậm)
 function md(t) {
   const lines = String(t || '').replace(/\r/g, '').split('\n'), out = [];
   const inline = (x) => esc(x)
@@ -1075,7 +1162,7 @@ function showLecMode(mode) {
 function closeLecture() { $('lecModal').style.display = 'none'; document.body.style.overflow = ''; lec = null; renderAll(); }
 function saveLecture(text) {
   text = String(text || '').trim();
-  if (!text) return showMsg('Ô đang trống. Ở thẻ Claude bấm nút Copy (biểu tượng 2 tờ giấy) dưới câu trả lời, rồi quay lại dán vào đây.', 'err');
+  if (!text) return showMsg('Ô đang trống. Gõ hoặc dán bài giảng vào trước đã.', 'err');
   lec.set(text); save(); showLecMode('view'); showMsg('Đã lưu bài giảng. Lần sau bấm "📘 Xem bài giảng" để đọc lại.', 'info');
 }
 $('lecClose').onclick = closeLecture;
@@ -1099,15 +1186,14 @@ const LEC_CSS = 'table.mdt{border-collapse:collapse;width:100%;margin:8px 0 14px
 function docLecture(d, field, title) { openLecture(title, () => d[field] || '', (t) => { d[field] = t; }); }
 function partLecture(d, p) { d.partExplain = d.partExplain || {}; const k = partKey(p); openLecture('Bài giảng ' + p.name + ' · ' + d.name, () => d.partExplain[k] || '', (t) => { if (t) d.partExplain[k] = t; else delete d.partExplain[k]; }); }
 
-$('btnAIAll').onclick = () => { const d = curDoc(); if (d) askAI(promptExplain(d, d.paras), 'giảng cả bài'); };
-$('btnAIQA').onclick = () => { const d = curDoc(); if (d) askAI(promptQA(d), 'câu hỏi hội đồng'); };
-$('btnAICompose').onclick = () => askAI(promptCompose(curDoc()), 'soạn bài (tách 2 phần)');
+$('btnAIAll').onclick = () => { const d = curDoc(); makeLecture(d); };
+$('btnAIQA').onclick = () => makeQA(curDoc());
+$('btnFrame').onclick = () => { if ($('pasteText').value.trim()) return showMsg('Ô dán chữ đang có nội dung. Xóa đi rồi bấm lại nếu muốn lấy khung.', 'err'); $('pasteText').value = FRAME; $('pasteText').focus(); };
 // khóa theo nội dung, để chia bài lại phần không đổi vẫn giữ bài giảng đã dán
 function partKey(p) { const s = p.paras.map((x) => x.orig != null ? x.orig : x.text).join('\n'); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return 'k' + (h >>> 0).toString(36) + '_' + s.length; }
 $('btnAIPart').onclick = () => {
   const d = curDoc(); if (!d) return;
-  const part = findPart(d, selectedPart);
-  askAI(part.id === 'all' ? promptExplain(d, d.paras) : promptExplain(d, part.paras, part.name), 'giảng ' + part.name);
+  makeLecture(d, findPart(d, selectedPart));
 };
 $('btnLecAll').onclick = () => { const d = curDoc(); if (d) docLecture(d, 'explain', 'Bài giảng cả bài · ' + d.name); };
 $('btnLecQA').onclick = () => { const d = curDoc(); if (d) docLecture(d, 'qa', 'Câu hỏi hội đồng · ' + d.name); };
@@ -1150,12 +1236,12 @@ function renderPlan(doc) {
   const full = bestFor(doc, 'all');
   $('planBody').innerHTML = pl.days.map((d, i) => {
     let what, res, btn;
-    if (d.full) { what = '<b>Ôn & trả bài toàn bộ</b>'; res = badge(full ? full.score : null); btn = `<button class="small" data-go="all">Trả bài</button> <button class="small" data-lec="all">${doc.explain ? '📘 Xem bài giảng' : '📥 Dán bài giảng'}</button> <button class="small" data-learn="all">📖 Học</button>`; }
+    if (d.full) { what = '<b>Ôn & trả bài toàn bộ</b>'; res = badge(full ? full.score : null); btn = `<button class="small" data-go="all">Trả bài</button> <button class="small" data-lec="all">${doc.explain ? '📘 Xem bài giảng' : '✏️ Tự viết'}</button> <button class="small" data-learn="all">📖 Học</button>`; }
     else {
       const p = pl.parts[d.learn], b = bestFor(doc, p.id);
       what = `<b>${p.name}</b> (${p.words} chữ ≈ ${Math.max(1, Math.round(p.words / SPEAK_WPM[doc.lang] * 10) / 10)} phút nói)<br><span class="muted">${esc(p.preview)}</span>` + (d.review != null ? `<br><span class="muted">+ ôn ${pl.parts[d.review].name}</span>` : '');
       res = badge(b ? b.score : null);
-      btn = `<button class="small" data-go="${p.id}">Luyện</button> <button class="small" data-prompt="${d.learn}">📋 Giảng (mở Claude)</button> <button class="small" data-lec="${d.learn}">${doc.partExplain && doc.partExplain[partKey(p)] ? '📘 Xem bài giảng' : '📥 Dán bài giảng'}</button> <button class="small" data-learn="${p.id}">📖 Học</button>`;
+      btn = `<button class="small" data-go="${p.id}">Luyện</button> <button class="small" data-prompt="${d.learn}">📘 Soạn bài giảng</button> <button class="small" data-lec="${d.learn}">${doc.partExplain && doc.partExplain[partKey(p)] ? '📘 Xem bài giảng' : '✏️ Tự viết'}</button> <button class="small" data-learn="${p.id}">📖 Học</button>`;
     }
     return `<tr class="${d.date === today ? 'today' : ''}"><td>${viDate(d.date)}${d.date === today ? '<br><b>Hôm nay</b>' : ''}</td><td>${what}</td><td class="muted" style="font-size:14px">${dayBreakdown(pl.minutes, d)}</td><td>${res}</td><td class="acts">${btn}</td></tr>`;
   }).join('');
@@ -1167,7 +1253,7 @@ $('planBody').onclick = (e) => {
   if (le) { learnPart = le.dataset.learn; setTab('learn'); return; }
   if (lb) { if (lb.dataset.lec === 'all') docLecture(d, 'explain', 'Bài giảng cả bài · ' + d.name); else partLecture(d, d.plan.parts[+lb.dataset.lec]); return; }
   if (go) { selectedPart = go.dataset.go; setTab('practice'); }
-  if (pr) { const p = d.plan.parts[+pr.dataset.prompt]; askAI(promptExplain(d, p.paras, p.name), 'giảng ' + p.name); }
+  if (pr) { makeLecture(d, d.plan.parts[+pr.dataset.prompt]); }
 };
 
 /* Những chữ thầy thêm vào so với bản gốc (so khớp dãy con chung dài nhất theo từ) */
@@ -1209,9 +1295,9 @@ function renderLearn(doc) {
   const words = part.paras.reduce((a, x) => a + countWords(x.text), 0);
   $('learnInfo').textContent = words + ' chữ ≈ ' + Math.max(1, Math.round(words / SPEAK_WPM[doc.lang] * 10) / 10) + ' phút nói';
   const L = lectureOf(doc, part);
-  $('btnLearnPaste').textContent = L ? 'Dán lại / sửa bài giảng' : '📥 Dán bài giảng';
+  $('btnLearnPaste').textContent = L ? 'Dán lại / sửa bài giảng' : '✏️ Tự viết / dán bài giảng';
   const NP = notesForPart(doc, part);
-  $('learnLecView').innerHTML = (NP.length ? '<div class="lnotes"><h3>📝 Ghi chú, mẹo trong file Word</h3>' + NP.map((p) => p.h ? '<p><b>' + esc(p.text) + '</b></p>' : '<p>' + (p.li ? '• ' : '') + esc(p.text) + '</p>').join('') + '</div>' : '') + (L ? md(L) : '<p class="muted">Chưa có bài giảng cho ' + esc(part.name) + '. Bấm "📋 Giảng (mở Claude)", Ctrl+V rồi Enter ở thẻ Claude. Claude giảng xong thì bấm Copy dưới câu trả lời, quay lại bấm "📥 Dán bài giảng".</p>');
+  $('learnLecView').innerHTML = (NP.length ? '<div class="lnotes"><h3>📝 Ghi chú, mẹo trong file Word</h3>' + NP.map((p) => p.h ? '<p><b>' + esc(p.text) + '</b></p>' : '<p>' + (p.li ? '• ' : '') + esc(p.text) + '</p>').join('') + '</div>' : '') + (L ? md(L) : '<p class="muted">Chưa có bài giảng cho ' + esc(part.name) + '. Bấm "📘 Soạn bài giảng" để app tự soạn.</p>');
   const split = $('memSplit').checked, gloss = $('memGloss').checked, notes = doc.notes || {};
   let n = 0, flags = [], fi = 0;
   const wordsHtml = (t) => t.split(/(\s+)/).map((tok) => {
@@ -1259,7 +1345,7 @@ function openWordPop(el) {
     + '<label class="f">Nghĩa / ghi chú<input type="text" id="popMean" value="' + esc(nt.mean || '') + '" placeholder="vd: liên kết"></label>'
     + '<label class="f">Cách đọc<input type="text" id="popIpa" value="' + esc(nt.ipa || '') + '" placeholder="' + (en ? 'phiên âm IPA, vd: /kəʊˈhiːʒn/' : 'vd: đọc nặng, uốn lưỡi') + '"></label>'
     + (en ? '<div class="muted" id="popIpaHint" style="font-size:13px;margin:-4px 0 6px">Đang tra phiên âm…</div>' : '')
-    + '<div class="controls" style="margin-top:4px"><button class="primary small" id="popSave">Lưu</button><button class="small" id="popSay">🔊</button><a class="small" href="' + dict + '" target="_blank" rel="noopener">Tra từ điển</a><button class="small" id="popAI" title="Chép lệnh nhờ Claude giải thích ý sâu xa của từ này trong câu, rồi mở Claude">🤖 Claude</button>'
+    + '<div class="controls" style="margin-top:4px"><button class="primary small" id="popSave">Lưu</button><button class="small" id="popSay">🔊</button><a class="small" href="' + dict + '" target="_blank" rel="noopener">Tra từ điển</a><button class="small" id="popAI" title="Nghĩa Anh - Anh, phiên âm và ví dụ">🔎 Nghĩa</button>'
     + (d.notes[k] ? '<button class="small" id="popDel">Xóa</button>' : '') + '<span class="spacer"></span><button class="small" id="popX">✕</button></div>';
   document.body.appendChild(box);
   const r = el.getBoundingClientRect();
@@ -1280,7 +1366,7 @@ function openWordPop(el) {
     h.textContent = 'Phiên âm từ điển: ' + ipa;
   });
   $('popX').onclick = closePop;
-  $('popAI').onclick = () => { const ctx = contextOf(el); closePop(); analyzeWithClaude(word, ctx); };
+  $('popAI').onclick = () => { const ctx = contextOf(el); closePop(); lookUp(word, ctx); };
   if ($('popDel')) $('popDel').onclick = () => { delete d.notes[k]; save(); closePop(); renderAll(); };
   setTimeout(() => $('popMean').focus(), 30);
 }
@@ -1312,41 +1398,25 @@ $('learnMemView').addEventListener('dblclick', (e) => {
   window.open(url, '_blank', 'noopener');
   try { getSelection().removeAllRanges(); } catch (x) {}
 });
-/* Bôi đen một cụm: hiện menu nhỏ — Google Dịch hoặc Phân tích với Claude */
+/* Bôi đen một cụm: hiện menu nhỏ: Google Dịch hoặc Tra nghĩa */
 function closeSelMenu() { const m = document.querySelector('.selmenu'); if (m) m.remove(); }
 function gtUrl(t) { const vi = VI_CHARS.test(t); return 'https://translate.google.com/?sl=' + (vi ? 'vi' : 'en') + '&tl=' + (vi ? 'en' : 'vi') + '&op=translate&text=' + encodeURIComponent(t); }
-// câu/đoạn chứa phần bôi đen, để Claude hiểu ngữ cảnh
+// câu/đoạn chứa phần bôi đen
 function contextOf(node) {
   const el = node && (node.nodeType === 1 ? node : node.parentElement);
   const blk = el && el.closest('p,li,td,blockquote,h2,h3,h4');
   return blk ? blk.textContent.replace(/✏️/g, '').replace(/\s+/g, ' ').trim() : '';
 }
-function promptAnalyze(doc, text, ctx) {
-  const en = !VI_CHARS.test(text);
-  return `Bạn là giảng viên kèm riêng, giỏi giải thích những thứ khó thành dễ hiểu. Tôi là học viên thạc sĩ, đang học thuộc bài thuyết trình${doc ? ` “${doc.name}”` : ''}${doc && doc.lang === 'english' ? ' (nói bằng tiếng Anh)' : ''}. Có ${text.split(/\s+/).length > 1 ? 'cụm từ/câu' : 'từ'} dưới đây tôi chưa hiểu ý sâu xa. Hãy giảng ngay (không hỏi lại), bằng tiếng Việt, câu ngắn, có tiêu đề rõ cho từng mục:
-
-PHẦN TÔI CHƯA HIỂU: “${text}”
-${ctx && ctx !== text ? `CÂU/ĐOẠN CHỨA NÓ (ngữ cảnh): “${ctx}”\n` : ''}
-1. NÓI GỌN: nghĩa trong đúng 1–2 câu, như giải thích cho người ngoài ngành.
-2. Ý SÂU XA TRONG NGỮ CẢNH NÀY: vì sao bài dùng ${en ? 'cụm' : 'cách nói'} này ở đây, nó muốn người nghe hiểu điều gì, nối với ý trước/sau thế nào.
-3. TÁCH TỪNG PHẦN: giải thích từng từ khóa / thuật ngữ trong đó (giữ nguyên thuật ngữ gốc trong ngoặc), dịch sát và dịch thoát.
-4. VÍ DỤ: 1 ví dụ đời thường và 1 ví dụ trong lớp học.
-5. NÓI LẠI CHO DỄ: 1–2 cách diễn đạt đơn giản hơn${en ? ' bằng tiếng Anh' : ''} mà vẫn đúng ý, để tôi nói tự nhiên.
-${en ? '6. PHÁT ÂM: phiên âm IPA từng từ khó, trọng âm (viết HOA âm tiết nhấn, vd: co-HE-sion), chỗ ngắt hơi, lỗi người Việt hay mắc (âm cuối, -s, -ed, /θ/ /ð/).\n7' : '6'}. DỄ NHẦM: từ/cụm gần nghĩa dễ nhầm và khác nhau chỗ nào.
-
-Giảng xong là đủ, không viết lại cả bài.`;
-}
-function analyzeWithClaude(text, ctx) { askAI(promptAnalyze(curDoc(), text, ctx), 'phân tích'); }
 function showSelMenu(text, ctx, rect) {
   closeSelMenu(); closePop();
   const m = document.createElement('div'); m.className = 'selmenu';
-  m.innerHTML = '<button class="small" data-a="gt">🌐 Google Dịch</button><button class="small primary" data-a="ai">🤖 Phân tích với Claude</button>';
+  m.innerHTML = '<button class="small" data-a="gt">🌐 Google Dịch</button><button class="small primary" data-a="ai">🔎 Tra nghĩa</button>';
   document.body.appendChild(m);
   m.style.top = (window.scrollY + rect.bottom + 6) + 'px';
   m.style.left = Math.max(8, Math.min(window.scrollX + rect.left, window.scrollX + document.documentElement.clientWidth - 330)) + 'px';
   m.onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.a === 'gt') window.open(gtUrl(text), '_blank', 'noopener'); else analyzeWithClaude(text, ctx);
+    if (b.dataset.a === 'gt') window.open(gtUrl(text), '_blank', 'noopener'); else lookUp(text, ctx);
     closeSelMenu(); try { getSelection().removeAllRanges(); } catch (x) {}
   };
 }
@@ -1495,7 +1565,7 @@ function exportSpeech(d) {
   return buildDocx(x);
 }
 $('btnExportSpeech').onclick = () => { const d = curDoc(); if (d) saveFile(exportSpeech(d), 'noi-dung-noi_' + slug(d.name) + '_' + stamp() + '.docx'); };
-$('btnLearnAsk').onclick = () => { const d = curDoc(); if (!d) return; const p = findPart(d, learnPart); askAI(p.id === 'all' ? promptExplain(d, d.paras) : promptExplain(d, p.paras, p.name), 'giảng ' + p.name); };
+$('btnLearnAsk').onclick = () => { const d = curDoc(); if (!d) return; makeLecture(d, findPart(d, learnPart)); };
 $('btnLearnPaste').onclick = () => { const d = curDoc(); if (!d) return; const p = findPart(d, learnPart); if (p.id === 'all') docLecture(d, 'explain', 'Bài giảng cả bài · ' + d.name); else partLecture(d, p); };
 $('btnLearnToPractice').onclick = () => { selectedPart = learnPart; lastResult = null; setTab('practice'); };
 
@@ -1527,8 +1597,8 @@ function renderPractice(doc) {
   sel.value = selectedPart;
   const part = findPart(doc, selectedPart);
   const lec = part.id === 'all' ? doc.explain : (doc.partExplain && doc.partExplain[partKey(part)]);
-  $('btnLecPart').textContent = lec ? '📘 Mở to / sửa' : '📥 Dán bài giảng';
-  $('partLectureView').innerHTML = lec ? md(lec) : '<p class="muted">Bấm nút trên: Claude mở ở thẻ mới, Ctrl+V rồi Enter.</p>';
+  $('btnLecPart').textContent = lec ? '📘 Mở to / sửa' : '✏️ Tự viết / dán bài giảng';
+  $('partLectureView').innerHTML = lec ? md(lec) : '<p class="muted">Chưa có bài giảng. Bấm "📘 Soạn bài giảng phần này".</p>';
   $('target').innerHTML = part.paras.map((p) => `<p${p.h ? ' style="font-weight:700"' : ''}>${esc(p.text)}</p>`).join('');
   fillModels(doc.lang);
   renderResult(doc);
@@ -1547,6 +1617,7 @@ function fillModels(lang) {
     $('model').appendChild(o);
   }
   const pref = (db.model && db.model[lang]) || keep;
+  const nhe = lang === 'english' ? 'base' : 'pho_base'; if (!(db.model && db.model[lang]) && window.PWA_APP && PWA_APP.iOS) { $('model').value = nhe; return; }
   if (pref && [...$('model').options].some((o) => o.value === pref && !o.disabled)) $('model').value = pref;
 }
 $('model').onchange = () => { const d = curDoc(); if (!d) return; db.model = db.model || {}; db.model[d.lang] = $('model').value; save(); };
@@ -1710,11 +1781,12 @@ $('btnRec').onclick = async () => {
   const doc = curDoc(); if (!doc) return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return showMsg('Trình duyệt này không cho dùng micro. Hãy mở bằng Edge, Chrome hoặc Cốc Cốc.', 'err');
   setRecUI('load');
-  if (!(await ensureModel())) return setRecUI('idle');
+  const ctx = new AudioContext(); ctx.resume();
+  if (!(await ensureModel())) { ctx.close(); return setRecUI('idle'); }
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
-  catch (e) { setRecUI('idle'); return showMsg('Không mở được micro: hãy bấm "Cho phép" khi trình duyệt hỏi, và kiểm tra micro đã cắm. (' + (e.name || e) + ')', 'err'); }
-  const ctx = new AudioContext();
+  catch (e) { ctx.close(); setRecUI('idle'); return showMsg('Không mở được micro: hãy bấm "Cho phép" khi trình duyệt hỏi, và kiểm tra micro đã cắm. (' + (e.name || e) + ')', 'err'); }
+  if (ctx.state !== 'running') await ctx.resume().catch(() => {});
   const src = ctx.createMediaStreamSource(stream);
   const proc = ctx.createScriptProcessor(4096, 1, 1);
   const mute = ctx.createGain(); mute.gain.value = 0;
@@ -1890,7 +1962,7 @@ async function saveFile(blob, name) {
     try {
       const h = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'File Word', accept: { 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'] } }] });
       const w = await h.createWritable(); await w.write(blob); await w.close();
-      return showMsg('Đã lưu “' + h.name + '”. Có thể lưu vào D:\\phiên để tìm lại.', 'info');
+      return showMsg('Đã lưu “' + h.name + '”.', 'info');
     } catch (e) { if (e && e.name === 'AbortError') return; }
   }
   download(blob, name); showMsg('Đã tải “' + name + '” vào thư mục Tải xuống (Downloads).', 'info');
@@ -2023,7 +2095,7 @@ if (WORKER_OK) clearMsg();
 if (EMBEDDED) showMsg(OPEN_DIRECTLY, 'err');
 
 // Dùng để kiểm thử: chấm một đoạn chữ như thể máy vừa nghe được.
-window.__test = { grade, align, viDiagnose, buildParts, makePlan, readDocx, exportAttempts, finishGrade: (t) => finishGrade(curDoc(), selectedPart, t, 0), db: () => db, setTab };
+window.__test = { grade, align, viDiagnose, buildParts, makePlan, readDocx, exportAttempts, finishGrade: (t) => finishGrade(curDoc(), selectedPart, t, 0), autoLecture, autoQA, lookUp, db: () => db, setTab };
 })();
 </script>
 </body>
