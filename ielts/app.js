@@ -5,7 +5,7 @@ let trang = 'hom', muc = 'nghe';
 const dauTrang = () => h('nav', { class: 'menu', 'aria-label': 'Các trang' }, h('b', { class: 'hieu' }, 'IELTS tự luyện'), TRANG.map(([k, t]) => h('button', { 'aria-current': k === trang ? 'page' : null, onclick: () => veTrang(k) }, t)));
 function veTrang(t, m) { roi(); trang = t; if (m) muc = m; document.documentElement.dataset.nen = D.nen; dat(dauTrang(), h('main', { class: 'trang' }, { hom: trangHom, luyen: trangLuyen, thi: trangThi, tu: trangTu, kq: trangKq, cai: trangCai }[t]())); if (t === 'cai' || t === 'hom') window.PWA_O && window.PWA_O(); }
 
-// ----- Lộ trình 14 ngày. [mã bài, tên, phút] -----
+// ----- Chặng 1: 14 ngày tới buổi thi thử. [mã bài, tên, phút] -----
 const LT = [
   ['Đo trình độ: Nghe và Đọc', [['mock:1:nghe', 'Đề 1, phần Nghe', 35], ['mock:1:doc', 'Đề 1, phần Đọc', 60]]],
   ['Đo trình độ: Viết và Nói', [['mock:1:viet', 'Đề 1, phần Viết', 60], ['mock:1:noi', 'Đề 1, phần Nói', 15], ['xem', 'Xem lại câu sai của đề 1', 20]]],
@@ -23,19 +23,49 @@ const LT = [
   ['Trước ngày thi: nghỉ sớm', [['tu', 'Từ vựng, chỉ ôn từ cũ', 15], ['noi:s8', 'Nói cho quen miệng', 20]]]
 ];
 // Ít ngày hơn 14 thì bỏ bớt ngày ở giữa, luôn giữ hai buổi đo đầu và buổi tổng duyệt
-function loTrinh() {
+function changMot() {
   const bd = D.batDau, n = D.ngay ? cach(bd, D.ngay) : 14, bo = [10, 9, 6, 7, 5, 8, 3, 4, 2, 13, 12, 1]; let ds = LT.map((_, i) => i);
   for (const b of bo) { if (ds.length <= Math.max(n, 1)) break; ds = ds.filter((x) => x !== b); }
   return ds.map((i, j) => ({ ngay: cong(bd, j), ten: LT[i][0], viec: LT[i][1].map(([m, t, p]) => ({ m, t, p, k: /^(tu|xem)$/.test(m) ? m + '@' + i : m === 'phan:t1r3' ? 'lai:t1r3' : m })) }));
 }
-const KHOA_XONG = { 'mock:1:nghe': 'de1-nghe', 'mock:1:doc': 'de1-doc', 'mock:1:viet': 'de1-viet', 'mock:1:noi': 'de1-noi', 'mock:2:nghe+': 'de2-viet', 'mock:2:noi': 'de2-noi', 'lai:t1r3': 'phan:t1r3' };
-const daXong = (v) => !!(D.xong[v.k] || D.xong[KHOA_XONG[v.k]]);
+// ----- Chặng 2: học tiếp sau buổi thi thử, đủ 26 tuần tính từ đầu -----
+// Cứ 3 tuần học rồi 1 tuần thi thử. Bài lấy lần lượt theo thứ tự trong file đề: chỉ thêm bài ở CUỐI thì lộ trình cũ không xê dịch.
+const TUAN2 = 24, DE_CUOI = Math.max(...NGHE.map((p) => p.de));
+const KHO2 = (() => {
+  const dung = new Set(LT.flatMap((x) => x[1].map((v) => v[0].split(':')[1]))), loc = (ds, f = () => true) => ds.filter((x) => !x.de && !dung.has(x.id) && f(x));
+  return { l: loc(NGHE), r: loc(DOC), a: loc(VIET, (x) => x.task === 1), b: loc(VIET, (x) => x.task === 2), s: loc(NOI) };
+})();
+function changHai(bd) {
+  const K = KHO2, tu = (m = 15) => ['tu', 'Từ vựng', m], xem = ['xem', 'Xem lại các câu sai', 20], ra = [];
+  const ng = (p) => ['phan:' + p.id, `Nghe Part ${p.part}: ${p.ten}`, 12], dc = (p) => ['phan:' + p.id, 'Đọc: ' + p.ten, 25], ch = (p) => ['chep:' + p.id, 'Chép chính tả: ' + p.ten, 15], vt = (x) => ['viet:' + x.id, `Viết Task ${x.task}: ${x.ten}`, x.task === 1 ? 30 : 50], ni = (x) => ['noi:' + x.id, 'Nói: ' + x.ten, 20], lai = (p) => ['lai:' + p.id, 'Làm lại: ' + p.ten, p.loi ? 12 : 25];
+  for (let t = 0; t < TUAN2; t++) {
+    const thang = Math.floor(t / 4); let ds;
+    if (t % 4 < 3) {
+      const n = thang * 3 + t % 4, l = [K.l[2 * n], K.l[2 * n + 1]], r = [K.r[2 * n], K.r[2 * n + 1]], a = K.a[n], b = K.b[n], s = K.s[n]; if (!l[1] || !r[1] || !a || !b || !s) break;
+      ds = [['Nghe', [ng(l[0]), ch(l[0]), tu()]], ['Đọc', [dc(r[0]), xem, tu()]], ['Viết Task 1', [vt(a), tu()]], ['Nghe và nói', [ng(l[1]), ni(s), tu()]], ['Viết Task 2', [vt(b), tu()]], ['Đọc và chép chính tả', [dc(r[1]), ch(l[1]), tu()]], ['Ngày nhẹ', [xem, tu()]]];
+    } else {
+      const de = 3 + thang, c = thang * 6, l = K.l.slice(c, c + 6), r = K.r.slice(c, c + 6), yeu = (x) => { const k = D.kq.find((y) => y.key === 'phan:' + x.id); return k ? k.dung / k.tong : 1; }; if (de > DE_CUOI) break;
+      l.sort((x, y) => yeu(x) - yeu(y)); r.sort((x, y) => yeu(x) - yeu(y));   // tuần thi: làm lại những bài đúng ít nhất trong tháng
+      ds = [['Ôn: bài nghe làm chưa tốt', [lai(l[0]), lai(l[1]), tu()]], ['Ôn: bài đọc làm chưa tốt', [lai(r[0]), tu()]], ['Ôn câu sai', [xem, lai(r[1]), tu()]], ['Nói cho trôi', [['noi:' + K.s[thang * 3].id, 'Nói lại: ' + K.s[thang * 3].ten, 20], tu()]], ['Nghỉ sớm', [tu()]], [`Thi thử đề ${de}`, [[`mock:${de}:nghe+`, `Đề ${de}: Nghe, Đọc, Viết, ngồi liền như thi thật`, 155]]], [`Đề ${de}: Nói và xem lại`, [[`mock:${de}:noi`, `Đề ${de}, phần Nói`, 15], [xem[0], `Xem lại câu sai của đề ${de}`, 30]]]];
+    }
+    ds.forEach(([ten, viec], d) => { const ng0 = cong(bd, t * 7 + d); ra.push({ ngay: ng0, ten, tuan: t + 1, viec: viec.map(([m, n, p]) => ({ m, t: n, p, tu: /^lai|^Nói lại/.test(m + '') || /^Nói lại/.test(n) ? cong(bd, t * 7) : null, k: /^(tu|xem)$/.test(m) ? `${m}@t${t}-${d}` : m })) }); });
+  }
+  return ra;
+}
+function loTrinh() {
+  const mot = changMot(), moc = D.ngay && D.ngay > mot.at(-1).ngay ? D.ngay : null;
+  return [...mot, ...(moc ? [{ ngay: moc, ten: 'Ngày thi thử', viec: [], thi: true }] : []), ...changHai(cong(moc || mot.at(-1).ngay, 1))];
+}
+const khoaXong = (k) => { const m = /^mock:(\d+):(.+)$/.exec(k); return m ? `de${m[1]}-${m[2] === 'nghe+' ? 'viet' : m[2]}` : k === 'lai:t1r3' ? 'phan:t1r3' : k; };
+// Bài làm lại chỉ tính khi có lần làm mới từ đầu tuần đó (v.tu)
+const daXong = (v) => { if (!v.tu) return !!(D.xong[v.k] || D.xong[khoaXong(v.k)]); const g = v.m.replace(/^lai:/, 'phan:'); return !!D.xong[v.k + '@' + v.tu] || D.kq.some((r) => r.key === g && ngay(new Date(r.luc)) >= v.tu); };
+function danhDau(v, co) { if (v.tu) { const k = v.k + '@' + v.tu; if (co) D.xong[k] = ngay(); else delete D.xong[k]; } else if (co) D.xong[v.k] = ngay(); else { delete D.xong[v.k]; delete D.xong[khoaXong(v.k)]; } luu(); }
 function moViec(v) {
   const [a, b, c] = v.m.split(':');
   if (a === 'tu') { D.viecTu = v.k; return veTrang('tu'); }
   if (a === 'xem') { D.xong[v.k] = ngay(); luu(); return veTrang('kq'); }
   if (a === 'mock') return c === 'nghe+' ? moThi(b, 'nghe', ['doc', 'viet']) : moThi(b, c);
-  ({ phan: moPhan, chep: moChep, viet: moBaiViet, noi: (id) => moBaiNoi(id) })[a](b);
+  ({ phan: moPhan, lai: moPhan, chep: moChep, viet: moBaiViet, noi: (id) => moBaiNoi(id) })[a](b);
 }
 function moPhan(id) { const p = timPhan(id), nghe = NGHE.includes(p); moNgheDoc({ key: 'phan:' + id, ten: p.ten, loai: nghe ? 'nghe' : 'doc', ids: [id] }); }
 function moBaiViet(id) { moViet({ key: 'viet:' + id, ten: VIET.find((x) => x.id === id).ten, ids: [id] }); }
@@ -50,29 +80,32 @@ function moThi(de, phan, tiep) {
 // ----- Hôm nay -----
 function trangHom() {
   if (!D.batDau) return khoiDau();
-  const lt = loTrinh(), hn = ngay(), con = D.ngay ? cach(hn, D.ngay) : null; let i = lt.findIndex((x) => x.ngay === hn); if (i < 0) i = hn > lt.at(-1).ngay ? lt.length - 1 : 0;
-  const no = lt.slice(0, i).flatMap((x) => x.viec).filter((v) => !daXong(v) && !/^(tu|xem)@/.test(v.k)), x = lt[i], dong = (v) => h('li', { class: daXong(v) ? 'xong' : '' }, h('input', { type: 'checkbox', checked: daXong(v) || null, 'aria-label': 'Đánh dấu xong: ' + v.t, onchange: (e) => { if (e.target.checked) D.xong[v.k] = ngay(); else { delete D.xong[v.k]; delete D.xong[KHOA_XONG[v.k]]; } luu(); veTrang('hom'); } }), h('button', { class: 'viec', onclick: () => moViec(v) }, h('span', {}, v.t), h('small', {}, v.p + ' phút')));
-  return [h('div', { class: 'tren' }, h('div', {}, h('h1', {}, `Ngày ${i + 1}: ${x.ten}`), h('p', { class: 'mo' }, `Khoảng ${x.viec.reduce((a, v) => a + v.p, 0)} phút. Bấm vào từng việc để mở bài, làm xong app tự đánh dấu.`)),
-    con != null && h('div', { class: 'dem-nguoc' }, h('b', {}, String(Math.max(0, con))), h('span', {}, con > 0 ? `ngày nữa tới buổi thi thử ${dm(D.ngay)}` : con === 0 ? 'Hôm nay thi, bình tĩnh nhé' : 'Buổi thi thử đã qua'))),
+  const lt = loTrinh(), hn = ngay(), con = D.ngay ? cach(hn, D.ngay) : null; let i = 0; lt.forEach((x, j) => { if (x.ngay <= hn) i = j; });
+  const x = lt[i], het = hn > lt.at(-1).ngay, no = lt.slice(0, i).flatMap((x) => x.viec).filter((v) => !daXong(v) && !v.tu && !/^(tu|xem)@/.test(v.k)).slice(-20);
+  const dong = (v) => h('li', { class: daXong(v) ? 'xong' : '' }, h('input', { type: 'checkbox', checked: daXong(v) || null, 'aria-label': 'Đánh dấu xong: ' + v.t, onchange: (e) => { danhDau(v, e.target.checked); veTrang('hom'); } }), h('button', { class: 'viec', onclick: () => moViec(v) }, h('span', {}, v.t), h('small', {}, v.p + ' phút')));
+  const ngayDong = (d) => { const xg = d.viec.filter(daXong).length; return h('li', { class: d === x ? 'nay' : '' }, h('details', {}, h('summary', {}, h('span', { class: 'n' }, dm(d.ngay)), h('b', {}, d.ten), h('span', { class: 'mo' }, d.thi ? '' : `${xg}/${d.viec.length}`)), d.thi ? h('p', { class: 'nghi' }, 'Hôm nay không có bài. Thi xong, ghi lại điểm và những phần thấy khó, mai học tiếp.') : h('ul', { class: 'viec-ds' }, d.viec.map(dong)))); };
+  const nhom = [['Chặng 1: tới buổi thi thử', lt.filter((d) => !d.tuan)]]; for (const d of lt) if (d.tuan) { const t = Math.ceil(d.tuan / 4), g = nhom[t] = nhom[t] || [`Chặng 2, tháng ${t}: 3 tuần học, 1 tuần thi thử đề ${t + 2}`, []]; g[1].push(d); }
+  return [h('div', { class: 'tren' }, h('div', {}, h('h1', {}, x.tuan ? `Tuần ${x.tuan + 2}: ${x.ten}` : x.thi ? x.ten : `Ngày ${i + 1}: ${x.ten}`), h('p', { class: 'mo' }, het ? 'Bạn đã đi hết lộ trình. Mở mục Luyện hoặc Thi thử để làm lại bài yếu.' : x.thi ? 'Hôm nay không có bài. Thi xong, ngày mai app mở chặng 2 để học tiếp.' : `Khoảng ${x.viec.reduce((a, v) => a + v.p, 0)} phút. Bấm vào từng việc để mở bài, làm xong app tự đánh dấu.`)),
+    con != null && con >= 0 && h('div', { class: 'dem-nguoc' }, h('b', {}, String(con)), h('span', {}, con > 0 ? `ngày nữa tới buổi thi thử ${dm(D.ngay)}` : 'Hôm nay thi, bình tĩnh nhé'))),
   h('ul', { class: 'viec-ds' }, x.viec.map(dong)),
   no.length ? h('details', { class: 'the' }, h('summary', {}, `${no.length} bài của các ngày trước chưa làm`), h('ul', { class: 'viec-ds' }, no.map(dong))) : '',
-  h('h2', {}, 'Cả lộ trình'), h('ol', { class: 'lt' }, lt.map((d, j) => { const xg = d.viec.filter(daXong).length; return h('li', { class: j === i ? 'nay' : '' }, h('details', {}, h('summary', {}, h('span', { class: 'n' }, dm(d.ngay)), h('b', {}, d.ten), h('span', { class: 'mo' }, `${xg}/${d.viec.length}`)), h('ul', { class: 'viec-ds' }, d.viec.map(dong)))); })),
+  h('h2', {}, 'Cả lộ trình'), nhom.map(([ten, ds]) => h('details', { class: 'the chang', open: ds.includes(x) || null }, h('summary', {}, h('b', {}, ten), ' ', h('span', { class: 'mo' }, `${dm(ds[0].ngay)} tới ${dm(ds.at(-1).ngay)}`)), h('ol', { class: 'lt' }, ds.map(ngayDong)))),
   h('div', { id: 'o-cai', class: 'hang' })];
-}
-function khoiDau() {
+}function khoiDau() {
   const c = window.CUA_TOI || {}, d = h('select', {}, [5.5, 6, 6.5, 7, 7.5, 8, 8.5].map((b) => h('option', { value: b, selected: b === (c.dich || 6.5) || null }, b.toFixed(1)))), n = h('input', { type: 'date', value: c.ngay || cong(ngay(), 14), min: cong(ngay(), 1) });
-  return h('div', { class: 'the khoi' }, h('h1', {}, 'Lập lộ trình của bạn'), h('p', {}, 'Lộ trình 14 ngày, mỗi ngày khoảng 65 đến 95 phút, riêng ngày tổng duyệt khoảng 2 giờ 35. Hai ngày đầu làm đề 1 để biết mình đang ở đâu.'), h('label', {}, 'Band mục tiêu', d), h('label', {}, 'Ngày thi thử', n),
+  return h('div', { class: 'the khoi' }, h('h1', {}, 'Lập lộ trình của bạn'), h('p', {}, 'Lộ trình khoảng 6 tháng. Chặng 1 đi tới buổi thi thử, hai ngày đầu làm đề 1 để biết mình đang ở đâu. Chặng 2 học tiếp 24 tuần, cứ 3 tuần học rồi 1 tuần thi thử một đề mới.'), h('label', {}, 'Band mục tiêu', d), h('label', {}, 'Ngày thi thử', n),
     h('button', { class: 'chinh', onclick: () => { if (!n.value || n.value <= ngay()) return bao('Chọn một ngày sau hôm nay.'); D.dich = +d.value; D.ngay = n.value; D.batDau = ngay(); luu(); veTrang('hom'); } }, 'Bắt đầu'));
 }
 
 // ----- Luyện -----
+const DES = [...new Set(NGHE.map((p) => p.de).filter(Boolean))].sort((a, b) => a - b), moDe = (x, k) => x.de < 2 || !!D.xong[`de${x.de}-${k}`];
 function trangLuyen() {
   const K = { nghe: 'Nghe', doc: 'Đọc', viet: 'Viết', noi: 'Nói' }, lan = (k) => { const r = D.kq.filter((x) => x.key === k).at(-1); return !r ? '' : r.tong ? `lần gần nhất ${r.dung}/${r.tong}` : 'đã làm'; };
   const o = (ten, phu, k, ...nut) => h('li', {}, h('div', {}, h('b', {}, ten), h('span', { class: 'mo' }, [phu, lan(k)].filter(Boolean).join(' · '))), h('div', { class: 'hang' }, nut));
-  const nd = (ds, nghe) => { const nhom = (t, a) => [h('h2', {}, t), h('ul', { class: 'bai-ds' }, a.map((p) => o(p.ten, nghe ? `Part ${p.part}, ${p.tom}` : `kiểu Passage ${p.part}, ${cauCuaPhan(p).length} câu`, 'phan:' + p.id, nghe && h('button', { onclick: () => moChep(p.id) }, 'Chép chính tả'), h('button', { class: 'chinh', onclick: () => moPhan(p.id) }, 'Làm bài'))))]; return [nhom('Bài luyện riêng', ds.filter((p) => !p.de)), nhom('Từ đề 1', ds.filter((p) => p.de === 1)), h('p', { class: 'mo' }, 'Bài của đề 2 để dành cho buổi tổng duyệt, mở trong mục Thi thử.'), D.xong[nghe ? 'de2-nghe' : 'de2-doc'] && nhom('Từ đề 2', ds.filter((p) => p.de === 2))]; };
+  const nd = (ds, nghe) => { const nhom = (t, a) => [h('h2', {}, t), h('ul', { class: 'bai-ds' }, a.map((p) => o(p.ten, nghe ? `Part ${p.part}, ${p.tom}` : `kiểu Passage ${p.part}, ${cauCuaPhan(p).length} câu`, 'phan:' + p.id, nghe && h('button', { onclick: () => moChep(p.id) }, 'Chép chính tả'), h('button', { class: 'chinh', onclick: () => moPhan(p.id) }, 'Làm bài'))))]; const k2 = nghe ? KHO2.l : KHO2.r, gap = (t, a) => a.length ? h('details', { class: 'chang' }, h('summary', {}, h('b', {}, t), ' ', h('span', { class: 'mo' }, a.filter((p) => D.xong['phan:' + p.id]).length + '/' + a.length + ' bài đã làm')), nhom('', a)[1]) : ''; return [nhom('Chặng 1', ds.filter((p) => !p.de && !k2.includes(p))), k2.length ? h('h2', {}, 'Chặng 2') : '', Array.from({ length: Math.ceil(k2.length / 6) }, (_, t) => gap('Tháng ' + (t + 1), k2.slice(t * 6, t * 6 + 6))), h('h2', {}, 'Bài trong đề thi thử'), h('p', { class: 'mo' }, 'Từ đề 2 trở đi, làm đề đó trong mục Thi thử rồi bài mới hiện ở đây.'), DES.map((d) => (d === 1 || D.xong['de' + d + (nghe ? '-nghe' : '-doc')]) && gap('Từ đề ' + d, ds.filter((p) => p.de === d)))]; };
   const than = { nghe: () => [h('p', { class: 'mo' }, 'Giọng do máy đọc, nghe rõ nhất khi có mạng. Làm bài trước, xem lời sau, rồi chép chính tả chỗ nghe sót.'), nd(NGHE, true)], doc: () => [h('p', { class: 'mo' }, 'Mỗi bài 20 phút. Bôi đen chữ trong bài để tô vàng hoặc lưu từ.'), nd(DOC)],
-    viet: () => [1, 2].map((t) => [h('h2', {}, t === 1 ? 'Task 1, 20 phút' : 'Task 2, 40 phút'), h('ul', { class: 'bai-ds' }, VIET.filter((x) => x.task === t && x.de !== 2).map((x) => o(x.ten, D.nhap[x.id] ? 'có bài viết dở' : '', 'viet:' + x.id, h('button', { class: 'chinh', onclick: () => moBaiViet(x.id) }, 'Viết'))))]),
-    noi: () => [h('ul', { class: 'bai-ds' }, NOI.filter((x) => x.de !== 2).map((x) => o(x.ten, x.p2.c, 'noi:' + x.id, h('button', { onclick: () => { roi(); dat(dauTrang(), h('main', { class: 'trang' }, h('h1', {}, x.ten), h('div', { class: 'the' }, mauNoi(x)), h('button', { onclick: () => veTrang('luyen', 'noi') }, 'Quay lại'))); } }, 'Xem mẫu'), h('button', { class: 'chinh', onclick: () => moBaiNoi(x.id) }, 'Luyện nói'))))] }[muc]();
+    viet: () => [1, 2].map((t) => [h('h2', {}, t === 1 ? 'Task 1, 20 phút' : 'Task 2, 40 phút'), h('ul', { class: 'bai-ds' }, VIET.filter((x) => x.task === t && moDe(x, 'viet')).map((x) => o(x.ten, D.nhap[x.id] ? 'có bài viết dở' : '', 'viet:' + x.id, h('button', { class: 'chinh', onclick: () => moBaiViet(x.id) }, 'Viết'))))]),
+    noi: () => [h('ul', { class: 'bai-ds' }, NOI.filter((x) => moDe(x, 'noi')).map((x) => o(x.ten, x.p2.c, 'noi:' + x.id, h('button', { onclick: () => { roi(); dat(dauTrang(), h('main', { class: 'trang' }, h('h1', {}, x.ten), h('div', { class: 'the' }, mauNoi(x)), h('button', { onclick: () => veTrang('luyen', 'noi') }, 'Quay lại'))); } }, 'Xem mẫu'), h('button', { class: 'chinh', onclick: () => moBaiNoi(x.id) }, 'Luyện nói'))))] }[muc]();
   return [h('h1', {}, 'Luyện từng kĩ năng'), h('div', { class: 'tab' }, Object.entries(K).map(([k, t]) => h('button', { 'aria-pressed': String(k === muc), onclick: () => veTrang('luyen', k) }, t))), than];
 }
 
@@ -81,8 +114,8 @@ const kqCua = (k) => D.kq.filter((x) => x.key === k).at(-1);
 const bandKq = (r) => !r ? null : r.loai === 'viet' ? bandViet(r) : r.loai === 'noi' ? bandNoi(r) : r.band;
 function trangThi() {
   return [h('h1', {}, 'Thi thử'), h('p', { class: 'mo' }, 'Đúng thời gian thi thật: Nghe khoảng 30 phút, Đọc 60 phút, Viết 60 phút, Nói 11 đến 14 phút. Nghe và Đọc chấm tự động; Viết và Nói bạn tự chấm theo tiêu chí.'),
-  [1, 2].map((d) => { const P = [['nghe', 'Nghe', '40 câu, khoảng 30 phút'], ['doc', 'Đọc', '3 bài, 40 câu, 60 phút'], ['viet', 'Viết', '2 bài, 60 phút'], ['noi', 'Nói', '3 phần, 11 đến 14 phút']], b = P.map(([k]) => bandKq(kqCua(`de${d}-${k}`))), du = b.every((x) => x != null);
-    return h('section', { class: 'the' }, h('div', { class: 'tren' }, h('h2', {}, `Đề ${d}` + (d === 1 ? ': đo trình độ' : ': tổng duyệt')), du && h('b', { class: 'overall' }, 'Overall ước lượng ' + bandChu(lamTron(b.reduce((x, y) => x + y) / 4)))),
+  DES.map((d) => { const P = [['nghe', 'Nghe', '40 câu, khoảng 30 phút'], ['doc', 'Đọc', '3 bài, 40 câu, 60 phút'], ['viet', 'Viết', '2 bài, 60 phút'], ['noi', 'Nói', '3 phần, 11 đến 14 phút']], b = P.map(([k]) => bandKq(kqCua(`de${d}-${k}`))), du = b.every((x) => x != null);
+    return h('section', { class: 'the' }, h('div', { class: 'tren' }, h('h2', {}, `Đề ${d}` + (d === 1 ? ': đo trình độ' : d === 2 ? ': tổng duyệt' : `: chặng 2, tháng ${d - 2}`)), du && h('b', { class: 'overall' }, 'Overall ước lượng ' + bandChu(lamTron(b.reduce((x, y) => x + y) / 4)))),
       h('ul', { class: 'bai-ds' }, P.map(([k, t, m], i) => { const key = `de${d}-${k}`, r = kqCua(key); return h('li', {}, h('div', {}, h('b', {}, t), h('span', { class: 'mo' }, r ? (r.tong ? `${r.dung}/${r.tong}, band ước lượng ${bandChu(b[i])}` : b[i] != null ? 'tự chấm ' + bandChu(b[i]) : 'đã làm, chưa tự chấm') : m)), h('div', { class: 'hang' }, r && h('button', { onclick: () => moKq(r) }, 'Xem bài'), h('button', { class: r ? '' : 'chinh', onclick: () => moThi(d, k) }, D.dang[key] ? 'Làm tiếp' : r ? 'Làm lại' : 'Bắt đầu'))); })),
       h('button', { onclick: () => moThi(d, 'nghe', ['doc', 'viet']) }, 'Thi liền Nghe, Đọc, Viết (khoảng 2 giờ 35)')); })];
 }
