@@ -30,6 +30,7 @@ details.the{display:block}details.the>*+*{margin-top:12px}summary{cursor:pointer
 label{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.khoi{max-width:560px}.khoi label,section.the>label{justify-content:space-between}#hop label{display:grid;gap:4px}
 .diem{display:flex;flex-wrap:wrap;gap:12px 34px;background:var(--mat);border:1px solid var(--vien);border-radius:12px;padding:18px 22px;align-items:center}.so{display:grid}.so b{font-size:1.9rem;line-height:1.15;font-variant-numeric:tabular-nums}.so span{color:var(--mo);font-size:.9rem;max-width:15em}.overall{color:var(--chinh)}
 .theo-loai{flex:1 1 320px}.tl{display:grid;grid-template-columns:minmax(0,13em) 1fr 3.4em;gap:10px;align-items:center;font-size:.93rem}.ray{height:9px;background:var(--nhe);border-radius:5px;overflow:hidden}.ray i{display:block;height:100%;background:var(--chinh)}.tl b{text-align:right;font-variant-numeric:tabular-nums}
+.chang>*+*{margin-top:12px}.chang .lt li{background:none}.lt .nghi{padding:0 14px 14px}
 /* làm bài */
 .man-thi{display:flex;flex-direction:column;height:100vh;height:100dvh}.dau-thi{display:flex;gap:12px;align-items:center;padding:8px 16px;padding-top:max(8px,env(safe-area-inset-top));background:var(--mat);border-bottom:1px solid var(--vien)}.dau-thi .ten{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tt{color:var(--mo)}
 .dong-ho{font-weight:700;font-size:1.15rem;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}.dong-ho.gap{color:var(--sai)}.dong-ho.to{font-size:2.6rem;text-align:center}

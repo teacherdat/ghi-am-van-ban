@@ -1,6 +1,6 @@
 /* Giữ app trong máy để mở được khi mất mạng. File này do dung_ban_iphone.ps1 tạo, đừng sửa tay. */
-const BAN = '494caffc33', VO = 'ielts-vo-' + BAN, NANG = 'ielts-nang', NGOAI = 'ielts-ngoai';
-const FILES = ["./","app.css","app.js","chung.js","de/luyen.js","de/noi.js","de/t1_doc.js","de/t1_nghe.js","de/t2_doc.js","de/t2_nghe.js","de/viet.js","hinh.js","icon-180.png","icon-192.png","icon-512.png","lam_bai.js","manifest.webmanifest","pwa.js","tu/tu.js","tu/tu2.js"];
+const BAN = '1b4f647f71', VO = 'ielts-vo-' + BAN, NANG = 'ielts-nang', NGOAI = 'ielts-ngoai';
+const FILES = ["./","app.css","app.js","chung.js","de/de3.js","de/de4.js","de/de5.js","de/de6.js","de/de7.js","de/de8.js","de/luyen.js","de/noi.js","de/t1_doc.js","de/t1_nghe.js","de/t2_doc.js","de/t2_nghe.js","de/thang1.js","de/thang2.js","de/thang3.js","de/thang4.js","de/thang5.js","de/thang6.js","de/viet.js","hinh.js","icon-180.png","icon-192.png","icon-512.png","lam_bai.js","manifest.webmanifest","pwa.js","tu/tu.js","tu/tu2.js"];
 const HEAVY = [];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(VO);
